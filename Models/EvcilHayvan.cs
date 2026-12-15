@@ -15,4 +15,6 @@ public class EvcilHayvan
     public string Tur { get; set; } = string.Empty;
 
     public DateOnly? DogumTarihi { get; set; }
+
+    public ICollection<Randevu> Randevular { get; set; } = new List<Randevu>();
 }

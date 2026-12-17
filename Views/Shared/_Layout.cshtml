@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@ViewData["Title"] · Veteriner Kliniği</title><link rel="stylesheet" href="~/css/site.css" asp-append-version="true"></head>
+<body>
+<header><nav aria-label="Ana menü">
+<a class="marka" asp-controller="Home" asp-action="Index">Veteriner Kliniği</a>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    @if (User.IsInRole("Uye")) { <a asp-controller="Hayvanlar" asp-action="Index">Evcil hayvanlarım</a> }
+    <a asp-controller="Randevular" asp-action="Index">Randevular</a>
+    @if (User.IsInRole("Admin")) { <a asp-controller="Hesap" asp-action="VeterinerEkle">Veteriner ekle</a> }
+    <form asp-controller="Hesap" asp-action="Cikis" method="post"><button class="iki">Çıkış</button></form>
+}
+else
+{
+    <a asp-controller="Hesap" asp-action="Giris">Giriş</a><a asp-controller="Hesap" asp-action="Kayit">Üye ol</a>
+}
+</nav></header>
+<main>
+@if (TempData["Mesaj"] is string mesaj) { <p class="uyari" role="status">@mesaj</p> }
+@RenderBody()
+</main>
+<footer>ISE309 · Randevu ve hasta takip sistemi</footer>
+</body></html>

@@ -1,0 +1,11 @@
+@model RandevuFormu
+@{ ViewData["Title"] = Model.Id == 0 ? "Randevu iste" : "Randevuyu düzenle"; }
+<h1>@ViewData["Title"]</h1>
+<form class="kart form" asp-action="Duzenle" method="post">
+<div asp-validation-summary="All" role="alert"></div><input asp-for="Id" type="hidden">
+<label asp-for="EvcilHayvanId"></label><select asp-for="EvcilHayvanId" asp-items="Model.Hayvanlar" required><option value="">Evcil hayvan seç</option></select>
+<label asp-for="VeterinerId"></label><select asp-for="VeterinerId" asp-items="Model.Veterinerler" required><option value="">Veteriner seç</option></select>
+<label asp-for="RandevuTarihi"></label><input asp-for="RandevuTarihi" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" min="@DateTime.Today.ToString("yyyy-MM-dd'T'00:00")" step="1800" required>
+<small>Klinik saatiyle 09.00–16.30 arası, yarım saatlik dilimler.</small>
+<button>Talebi kaydet</button><a asp-action="Index">Vazgeç</a>
+</form>

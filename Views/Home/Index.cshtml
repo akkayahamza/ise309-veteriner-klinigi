@@ -1,14 +1,16 @@
-<!doctype html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Veteriner Kliniği</title>
-</head>
-<body>
-    <main>
-        <h1>Veteriner Kliniği</h1>
-        <p>Randevu ve hasta takip sistemi</p>
-    </main>
-</body>
-</html>
+@{ ViewData["Title"] = "Ana sayfa"; }
+<section class="hero">
+<p class="etiket">RANDEVU VE HASTA TAKİBİ</p>
+<h1>Veteriner Kliniği</h1>
+<p>Evcil hayvan kayıtları, randevu talepleri ve muayene geçmişi tek yerde.</p>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <p class="soluk">Oturum: @User.Identity.Name</p>
+    <a class="dugme" asp-controller="Randevular" asp-action="Index">Randevuları aç</a>
+}
+else
+{
+    <a class="dugme" asp-controller="Hesap" asp-action="Kayit">Üye ol</a>
+    <a class="dugme iki" asp-controller="Hesap" asp-action="Giris">Giriş yap</a>
+}
+</section>

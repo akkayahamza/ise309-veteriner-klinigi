@@ -5,16 +5,12 @@ namespace VeterinerKlinigi.Models;
 public class EvcilHayvan
 {
     public int Id { get; set; }
-
-    [Required]
-    [StringLength(60)]
-    public string Ad { get; set; } = string.Empty;
-
-    [Required]
-    [StringLength(40)]
-    public string Tur { get; set; } = string.Empty;
-
+    public string SahipId { get; set; } = "";
+    [Required, StringLength(60), Display(Name = "Ad")]
+    public string Ad { get; set; } = "";
+    [Required, StringLength(40), Display(Name = "Tür")]
+    public string Tur { get; set; } = "";
+    [DataType(DataType.Date), Display(Name = "Doğum tarihi")]
     public DateOnly? DogumTarihi { get; set; }
-
     public ICollection<Randevu> Randevular { get; set; } = new List<Randevu>();
 }

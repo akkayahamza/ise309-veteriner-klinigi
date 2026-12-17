@@ -1,0 +1,13 @@
+@model GirisFormu
+@{
+    var eylem = ViewContext.RouteData.Values["action"]?.ToString();
+    ViewData["Title"] = eylem == "Giris" ? "Giriş yap" : eylem == "Kayit" ? "Üye ol" : "Veteriner ekle";
+}
+<h1>@ViewData["Title"]</h1>
+<form class="kart form" asp-action="@eylem" method="post">
+    <div asp-validation-summary="All" role="alert"></div>
+    <label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="username" required>
+    <label asp-for="Parola"></label><input asp-for="Parola" autocomplete="@(eylem == "Giris" ? "current-password" : "new-password")" required>
+    @if (eylem != "Giris") { <small>En az 6 karakter, büyük ve küçük harf, rakam ve özel karakter.</small> }
+    <button>@ViewData["Title"]</button>
+</form>

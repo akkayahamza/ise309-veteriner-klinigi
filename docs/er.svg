@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 365" role="img" aria-labelledby="title">
+<title id="title">Veteriner kliniği varlık ilişki diyagramı</title>
+<rect width="940" height="365" fill="#f4f6f3"/>
+<g font-family="system-ui,sans-serif" fill="#20342a">
+<text x="28" y="32" font-size="22" font-weight="700">Veteriner Kliniği · ER diyagramı</text>
+<g fill="#fff" stroke="#749183">
+<rect x="28" y="68" width="190" height="99" rx="10"/><rect x="272" y="68" width="190" height="99" rx="10"/>
+<rect x="514" y="68" width="197" height="142" rx="10"/><rect x="765" y="68" width="148" height="99" rx="10"/>
+<rect x="28" y="247" width="190" height="75" rx="10"/><rect x="272" y="247" width="190" height="75" rx="10"/>
+</g>
+<g font-weight="700" font-size="15"><text x="40" y="95">AspNetUsers</text><text x="284" y="95">EvcilHayvanlar</text><text x="526" y="95">Randevular</text><text x="777" y="95">Muayeneler</text><text x="40" y="273">AspNetUserRoles</text><text x="284" y="273">AspNetRoles</text></g>
+<g font-size="12">
+<text x="40" y="119">PK Id</text><text x="40" y="140">UserName, Email</text>
+<text x="284" y="119">PK Id · FK SahipId</text><text x="284" y="140">Ad, Tür, Doğum tarihi</text>
+<text x="526" y="119">PK Id · FK EvcilHayvanId</text><text x="526" y="140">FK VeterinerId</text><text x="526" y="161">Tarih ve saat, durum</text>
+<text x="777" y="119">PK Id</text><text x="777" y="138">FK RandevuId (unique)</text><text x="777" y="157">Tanı, not</text>
+<text x="40" y="298">PK/FK UserId + RoleId</text><text x="284" y="298">PK Id · Name</text>
+<text x="233" y="109">1:N</text><text x="478" y="109">1:N</text><text x="715" y="109">1:0..1</text>
+<text x="277" y="208">1:N · VeterinerId</text><text x="131" y="211">1:N</text><text x="231" y="276">N:1</text>
+</g>
+<g fill="none" stroke="#537261" stroke-width="2">
+<path d="M218 117h54 M462 117h52 M711 117h54 M123 167v80 M218 282h54 M218 151h26v64h365v-5"/>
+</g></g></svg>

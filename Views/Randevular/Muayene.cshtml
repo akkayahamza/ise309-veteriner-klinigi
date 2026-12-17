@@ -1,0 +1,9 @@
+@model MuayeneFormu
+@{ ViewData["Title"] = "Muayene kaydı"; }
+<h1>Muayene kaydı</h1>
+<form class="kart form" asp-action="Muayene" method="post">
+<div asp-validation-summary="All" role="alert"></div><input asp-for="RandevuId" type="hidden">
+<label asp-for="Tani"></label><input asp-for="Tani" maxlength="200" required>
+<label asp-for="Notlar"></label><textarea asp-for="Notlar" rows="5" maxlength="1500"></textarea>
+<button>Muayeneyi kaydet</button><a asp-action="Index">Vazgeç</a>
+</form>

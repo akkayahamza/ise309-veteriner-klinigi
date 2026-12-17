@@ -1,0 +1,10 @@
+@model HayvanFormu
+@{ ViewData["Title"] = Model.Id == 0 ? "Hayvan ekle" : "Hayvanı düzenle"; }
+<h1>@ViewData["Title"]</h1>
+<form class="kart form" asp-action="Duzenle" method="post">
+<div asp-validation-summary="All" role="alert"></div><input asp-for="Id" type="hidden">
+<label asp-for="Ad"></label><input asp-for="Ad" required maxlength="60">
+<label asp-for="Tur"></label><input asp-for="Tur" required maxlength="40">
+<label asp-for="DogumTarihi"></label><input asp-for="DogumTarihi" type="date">
+<button>Kaydet</button><a asp-action="Index">Vazgeç</a>
+</form>

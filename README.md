@@ -24,7 +24,7 @@ Remove-Item Env:Clinic__AdminPassword
 3. Aynı veteriner ve aynı saat için ikinci talebin reddedildiğini göster. Aynı hayvanın aynı saatte başka bir veterinere atanması da engellenir. Reddedilen talebin saati tekrar kullanılabilir.
 4. **Veteriner** hesabıyla gir ve kendine atanmış talebi onayla veya reddet. Onaylı kayıt için tanı ve muayene notu ekle. Üye kendi hayvanının muayene geçmişini görür.
 
-Randevular klinik saatine göre 09.00–16.30 arasında, 30 dakikalık dilimlerle ve 90 günlük pencere içinde alınır. Çakışma hem uygulama kontrolü hem veritabanındaki benzersiz indekslerle engellenir. Muayene randevuya bire bir bağlıdır; geçmişi olan hayvan yanlışlıkla silinmesin diye silme engellenir.
+Randevular klinik saatine göre 09.00–16.30 arasında, 30 dakikalık dilimlerle ve 90 günlük pencere içinde alınır. Dolu dilimler görünür ancak seçilemez. Çakışma hem uygulama kontrolü hem veritabanındaki benzersiz indekslerle engellenir. Muayene randevuya bire bir bağlıdır; geçmişi olan hayvan yanlışlıkla silinmesin diye silme engellenir.
 
 ## Veri modeli ve ekranlar
 
@@ -33,6 +33,8 @@ Randevular klinik saatine göre 09.00–16.30 arasında, 30 dakikalık dilimlerl
 | Ana sayfa | Randevu ve muayene |
 |---|---|
 | ![Ana sayfa](docs/ana-sayfa.png) | ![Onaylı randevu ve muayene](docs/randevu-muayene.png) |
+
+[Randevu formu ve talep rehberi](docs/randevu-formu.png)
 
 ## REST API
 

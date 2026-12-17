@@ -1,5 +1,6 @@
-param([switch]$Gorsel, [string]$Sdk = 'D:\ISE309-Tools\dotnet\dotnet.exe', [int]$Port = 5193)
+param([switch]$Gorsel, [string]$Sdk = 'D:\ISE309-Tools\dotnet\dotnet.exe', [int]$Port = 5193, [string]$AppPath)
 $ErrorActionPreference='Stop'
+if (-not (Test-Path -LiteralPath $Sdk)) { $Sdk = (Get-Command dotnet -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source }
 $root=Split-Path $PSScriptRoot
 $qa=Join-Path $root ('.local\qa-'+[Guid]::NewGuid().ToString('N').Substring(0,8))
 New-Item -ItemType Directory -Path $qa -Force | Out-Null
@@ -7,14 +8,14 @@ $env:TEMP=$qa; $env:TMP=$qa
 $base="http://127.0.0.1:$Port"
 $suffix=[Guid]::NewGuid().ToString('N').Substring(0,16)
 $admin="admin-$suffix@example.test"
-$vet="vet-$suffix@example.test"
+$vet="veteriner@example.test"
 $uye="uye-$suffix@example.test"
 $ikinci="diger-$suffix@example.test"
 $parola="Test!8-$([Guid]::NewGuid().ToString('N'))"
 $env:Clinic__DataPath=Join-Path $qa 'data'
 $env:Clinic__AdminEmail=$admin
 $env:Clinic__AdminPassword=$parola
-$app=Join-Path $root 'bin\Debug\net10.0\VeterinerKlinigi.dll'
+$app=if ($AppPath) { (Resolve-Path $AppPath).Path } else { Join-Path $root 'bin\Debug\net10.0\VeterinerKlinigi.dll' }
 $p=Start-Process -FilePath $Sdk -ArgumentList @($app,'--urls',$base) -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$qa\app.log" -RedirectStandardError "$qa\error.log"
 function Kontrol($kosul,$mesaj) { if (-not $kosul) {throw $mesaj}; Write-Output "OK: $mesaj" }
 function Sayfa($s,$path) { Invoke-WebRequest "$base$path" -WebSession $s -SkipHttpErrorCheck -TimeoutSec 8 }
@@ -79,8 +80,16 @@ try {
     Kontrol ($null -eq $musait.error -and -not $musait.result.isError -and (($musait.result|ConvertTo-Json -Depth 10) -match '11:00')) 'Müsait saat MCP aracı boş saat döndürdü'
     $yaz=Mcp $u 'tools/call' 5 @{name='randevu_talebi_olustur';arguments=@{evcilHayvanId=1;veterinerId=$vetId;tarihSaat=$ikinciZaman}} $ver
     Kontrol ($null -eq $yaz.error -and -not $yaz.result.isError -and ((Sayfa $u '/api/randevular?durum=Bekliyor').Content -match '11:00')) 'Yazan MCP aracı kalıcı talep oluşturdu'
+    $url="/Randevular/Saatler?veteriner=$vetId&gun=$gun&hayvan=1"
+    $saat=(Sayfa $u $url).Content | ConvertFrom-Json -NoEnumerate
+    Kontrol ($saat.Count -eq 16 -and ($saat | Where-Object saat -eq '10:00').dolu -eq $true -and ($saat | Where-Object saat -eq '11:00').dolu -eq $true -and ($saat | Where-Object saat -eq '11:30').dolu -eq $false) 'Randevu listesi dolu ve boş saatleri doğru işaretledi'
+    $duzenle=(Sayfa $u "$url&id=2").Content | ConvertFrom-Json -NoEnumerate
+    Kontrol (($duzenle | Where-Object saat -eq '11:00').dolu -eq $false) 'Bekleyen randevunun kendi saati düzenlemede seçilebilir'
+    Kontrol ((Sayfa $x $url).StatusCode -eq 404) 'Başka üyenin hayvanı için saat sorgulanamaz'
+    Kontrol ([Net.WebUtility]::HtmlDecode((Sayfa $u '/').Content).Contains('SIRADAKİ RANDEVU')) 'Üye paneli yaklaşan onaylı randevuyu gösterir'
     Kontrol ((Post $u '/Randevular/Iptal/2' '/Randevular' @{}).StatusCode -eq 200 -and (Sayfa $u '/api/randevular?durum=Bekliyor').Content -eq '[]') 'Üye bekleyen talebi sildi'
     if ($Gorsel) {
+        $env:ISE309_QA_GUN=$gun
         $env:ISE309_URL=$base
         $env:ISE309_QA_UYE=$uye
         $env:ISE309_QA_PAROLA=$parola

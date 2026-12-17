@@ -1,9 +1,16 @@
 @model MuayeneFormu
 @{ ViewData["Title"] = "Muayene kaydı"; }
-<h1>Muayene kaydı</h1>
-<form class="kart form" asp-action="Muayene" method="post">
-<div asp-validation-summary="All" role="alert"></div><input asp-for="RandevuId" type="hidden">
-<label asp-for="Tani"></label><input asp-for="Tani" maxlength="200" required>
-<label asp-for="Notlar"></label><textarea asp-for="Notlar" rows="5" maxlength="1500"></textarea>
-<button>Muayeneyi kaydet</button><a asp-action="Index">Vazgeç</a>
-</form>
+
+<div class="form-sahne">
+    <section class="form-govde">
+        <a class="geri" asp-action="Index"><span aria-hidden="true">←</span> Randevular</a>
+        <p class="etiket">KLİNİK NOTU</p>
+        <h1>Muayene kaydı</h1>
+        <p class="form-aciklama">Onaylı randevunun tanısını ve gözlemlerinizi hasta dosyasına ekleyin.</p>
+        <form class="form form-alanlari" asp-action="Muayene" method="post">
+        <div asp-validation-summary="All" role="alert"></div><input asp-for="RandevuId" type="hidden"><div class="alan"><label asp-for="Tani"></label><input asp-for="Tani" maxlength="200" placeholder="Örn. Rutin kontrol" required></div><div class="alan"><label asp-for="Notlar"></label><textarea asp-for="Notlar" rows="5" maxlength="1500" placeholder="Gözlemler ve takip önerileri" aria-describedby="not-ipucu"></textarea><small id="not-ipucu">İsteğe bağlı · En çok 1.500 karakter.</small></div><div class="form-alt"><button>Muayeneyi kaydet</button><a asp-action="Index">Vazgeç</a></div></form>
+    </section>
+    <aside class="form-rehber" aria-label="Form rehberi">
+        <span class="rehber-ikon" aria-hidden="true">+ </span><h2>Kayda eklemeden önce</h2><ol class="rehber-adim"><li><span>01</span><div><strong>Tanıyı kısa tutun</strong><p>Randevu listesinde ilk görünen bilgi tanıdır.</p></div></li><li><span>02</span><div><strong>Sahibin göreceğini unutmayın</strong><p>Tanı ve notlar, hayvan sahibinin muayene geçmişinde görünür.</p></div></li></ol>
+    </aside>
+</div>

@@ -1,11 +1,12 @@
 @model List<EvcilHayvan>
 @{ ViewData["Title"] = "Evcil hayvanlarım"; }
-<div class="baslik"><h1>Evcil hayvanlarım</h1><a class="dugme" asp-action="Duzenle">Hayvan ekle</a></div>
-@if (Model.Count == 0) { <p class="kart">Henüz kayıt yok. İlk randevunuzdan önce evcil hayvan ekleyin.</p> }
+<div class="baslik"><div><p class="etiket">HASTA DOSYALARI</p><h1>Evcil hayvanlarım</h1><p class="sayfa-tanim">Hayvan bilgilerini ve geçmiş muayeneleri burada bulabilirsiniz.</p></div><a class="dugme" asp-action="Duzenle">Hayvan ekle</a></div>
+@if (Model.Count == 0) { <div class="bos-durum"><h2>İlk hasta dosyasını açın</h2><p>Randevu isteyebilmek için önce evcil hayvanınızı ekleyin.</p></div> }
+<div class="kayitlar">
 @foreach (var h in Model)
 {
     <article class="kart">
-        <h2>@h.Ad</h2><p>@h.Tur · Doğum: @(h.DogumTarihi?.ToString("dd.MM.yyyy") ?? "Belirtilmedi")</p>
+        <h2>@h.Ad</h2><p class="soluk">@h.Tur · Doğum: @(h.DogumTarihi?.ToString("dd.MM.yyyy") ?? "Belirtilmedi")</p>
         <div class="eylemler">
         <a class="dugme iki" asp-action="Duzenle" asp-route-id="@h.Id">Düzenle</a>
         @if (h.Randevular.Count == 0) { <form asp-action="Sil" asp-route-id="@h.Id" method="post"><button class="iki">Sil</button></form> }
@@ -16,3 +17,5 @@
         }
     </article>
 }
+
+</div>

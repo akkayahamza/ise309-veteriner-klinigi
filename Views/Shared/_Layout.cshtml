@@ -1,25 +1,50 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
 <!doctype html>
 <html lang="tr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>@ViewData["Title"] · Veteriner Kliniği</title><link rel="stylesheet" href="~/css/site.css" asp-append-version="true"></head>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>@ViewData["Title"] · Veteriner Kliniği</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
 <body>
-<header><nav aria-label="Ana menü">
-<a class="marka" asp-controller="Home" asp-action="Index">Veteriner Kliniği</a>
-@if (User.Identity?.IsAuthenticated == true)
-{
-    @if (User.IsInRole("Uye")) { <a asp-controller="Hayvanlar" asp-action="Index">Evcil hayvanlarım</a> }
-    <a asp-controller="Randevular" asp-action="Index">Randevular</a>
-    @if (User.IsInRole("Admin")) { <a asp-controller="Hesap" asp-action="VeterinerEkle">Veteriner ekle</a> }
-    <form asp-controller="Hesap" asp-action="Cikis" method="post"><button class="iki">Çıkış</button></form>
-}
-else
-{
-    <a asp-controller="Hesap" asp-action="Giris">Giriş</a><a asp-controller="Hesap" asp-action="Kayit">Üye ol</a>
-}
-</nav></header>
-<main>
-@if (TempData["Mesaj"] is string mesaj) { <p class="uyari" role="status">@mesaj</p> }
-@RenderBody()
+<a href="#icerik" class="atla">İçeriğe geç</a>
+<header class="ust">
+    <nav class="cerceve menu" aria-label="Ana menü">
+        <a class="marka" asp-controller="Home" asp-action="Index" aria-current="@(controller == "Home" ? "page" : null)">
+            <span class="marka-isaret" aria-hidden="true"><svg viewBox="0 0 28 28" fill="currentColor">
+                <ellipse cx="7" cy="10" rx="2.1" ry="3.3" transform="rotate(-24 7 10)"/>
+                <ellipse cx="12" cy="7" rx="2.1" ry="3.2" transform="rotate(-10 12 7)"/>
+                <ellipse cx="17" cy="7.5" rx="2.1" ry="3.2" transform="rotate(12 17 7.5)"/>
+                <ellipse cx="21.5" cy="11" rx="2.1" ry="3.1" transform="rotate(27 21.5 11)"/>
+                <path d="M8 19c0-3.5 3.8-7.3 6.2-7.3 2.5 0 6.3 4.3 6.3 7.5 0 2-1.5 3.1-3.2 3.1-1.5 0-2.2-.9-3.2-.9s-1.8.9-3.2.9C9.2 22.3 8 21 8 19Z"/>
+            </svg></span>
+            <span>Veteriner Kliniği<small>Randevu ve hasta takibi</small></span>
+        </a>
+        <div class="menu-baglantilar">
+        @if (signedIn)
+        {
+            @if (User.IsInRole("Uye")) { <a asp-controller="Hayvanlar" asp-action="Index" aria-current="@(controller == "Hayvanlar" ? "page" : null)">Evcil hayvanlarım</a> }
+            <a asp-controller="Randevular" asp-action="Index" aria-current="@(controller == "Randevular" ? "page" : null)">Randevular</a>
+            @if (User.IsInRole("Admin")) { <a asp-controller="Hesap" asp-action="VeterinerEkle" aria-current="@(action == "VeterinerEkle" ? "page" : null)">Veteriner ekle</a> }
+            <form asp-controller="Hesap" asp-action="Cikis" method="post"><button class="iki">Çıkış</button></form>
+        }
+        else
+        {
+            <a asp-controller="Hesap" asp-action="Giris" aria-current="@(action == "Giris" ? "page" : null)">Giriş yap</a>
+            <a class="dugme" asp-controller="Hesap" asp-action="Kayit" aria-current="@(action == "Kayit" ? "page" : null)">Üye ol</a>
+        }
+        </div>
+    </nav>
+</header>
+<main id="icerik" class="cerceve icerik @(controller == "Home" ? "ana-icerik" : "")" tabindex="-1">
+    @if (TempData["Mesaj"] is string mesaj) { <p class="uyari" role="status">@mesaj</p> }
+    @RenderBody()
 </main>
-<footer>ISE309 · Randevu ve hasta takip sistemi</footer>
-</body></html>
+<footer class="cerceve alt"><span>Veteriner Kliniği</span><span>ISE309 · Web Programlama</span></footer>
+</body>
+</html>

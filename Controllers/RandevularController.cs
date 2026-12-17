@@ -39,6 +39,25 @@ public class RandevularController(KlinikDb db,UserManager<IdentityUser> users,Ra
         }
         return View(await Secenekler(f));
     }
+    [HttpGet, Authorize(Roles = "Uye")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Saatler(int hayvan, string veteriner, DateOnly gun, int id = 0)
+    {
+        if (!ModelState.IsValid || hayvan <= 0 || id < 0 || string.IsNullOrWhiteSpace(veteriner))
+            return BadRequest();
+        if (!await db.EvcilHayvanlar.AnyAsync(h => h.Id == hayvan && h.SahipId == Kisi))
+            return NotFound();
+        if (id != 0 && !await Gorunur().AnyAsync(r => r.Id == id && r.Durum == RandevuDurumu.Bekliyor))
+            return NotFound();
+
+        var saatler = await servis.SaatDilimleri(veteriner, gun, hayvan, id);
+        return Json(saatler.Select(t => new
+        {
+            saat = t.Zaman.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            dolu = t.Dolu
+        }));
+    }
+
     private async Task<RandevuFormu> Secenekler(RandevuFormu f)
     {
         f.Hayvanlar=new SelectList(await db.EvcilHayvanlar.Where(h=>h.SahipId==Kisi).OrderBy(h=>h.Ad).ToListAsync(),"Id","Ad");

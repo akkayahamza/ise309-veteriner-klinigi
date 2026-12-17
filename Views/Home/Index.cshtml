@@ -1,16 +1,75 @@
-@{ ViewData["Title"] = "Ana sayfa"; }
-<section class="hero">
-<p class="etiket">RANDEVU VE HASTA TAKİBİ</p>
-<h1>Veteriner Kliniği</h1>
-<p>Evcil hayvan kayıtları, randevu talepleri ve muayene geçmişi tek yerde.</p>
-@if (User.Identity?.IsAuthenticated == true)
+@model KlinikPaneli
+@{
+    ViewData["Title"] = "Ana sayfa";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var member = User.IsInRole("Uye");
+    var admin = User.IsInRole("Admin");
+}
+@if (!signedIn)
 {
-    <p class="soluk">Oturum: @User.Identity.Name</p>
-    <a class="dugme" asp-controller="Randevular" asp-action="Index">Randevuları aç</a>
+    <section class="hero">
+        <div class="hero-metin">
+            <p class="etiket">KLİNİK PORTALI</p>
+            <h1>Bir sonraki<br>ziyaretiniz.</h1>
+            <p class="hero-aciklama">Evcil hayvanınız için randevu isteyin, onay durumunu ve geçmiş muayenelerini takip edin.</p>
+            <div class="eylemler">
+                <a class="dugme" asp-controller="Hesap" asp-action="Kayit">Üye ol <span aria-hidden="true">↗</span></a>
+                <a class="metin-baglanti" asp-controller="Hesap" asp-action="Giris">Giriş yap</a>
+            </div>
+        </div>
+        <div class="hero-gorsel">
+            <img src="~/img/klinik-kedi.svg" asp-append-version="true" alt="" width="480" height="370">
+        </div>
+    </section>
+    <section class="adimlar" aria-label="Klinik portalı nasıl çalışır?">
+        <article><span>01</span><div><h2>Evcil hayvanınızı ekleyin</h2><p>Adı, türü ve doğum tarihini kaydedin.</p></div></article>
+        <article><span>02</span><div><h2>Randevu isteyin</h2><p>Veteriner ve uygun saati seçin.</p></div></article>
+        <article><span>03</span><div><h2>Muayeneyi takip edin</h2><p>Onayı ve muayene kaydını görüntüleyin.</p></div></article>
+    </section>
 }
 else
 {
-    <a class="dugme" asp-controller="Hesap" asp-action="Kayit">Üye ol</a>
-    <a class="dugme iki" asp-controller="Hesap" asp-action="Giris">Giriş yap</a>
+    <section class="calisma calisma-kisa">
+        <div class="calisma-zemin" aria-hidden="true"></div>
+        <p class="etiket">@(admin ? "YÖNETİM" : member ? "HAYVAN SAHİBİ" : "VETERİNER")</p>
+        <h1>@(member ? "Klinik dosyanız" : admin ? "Klinik yönetimi" : "Veteriner çalışma alanı")</h1>
+        <p class="hesap-kimlik">@User.Identity!.Name</p>
+    </section>
+    @if (member)
+    {
+        <section class="siradaki-panel">
+            @if (Model.Siradaki is { } ziyaret)
+            {
+                <time class="randevu-zamani" datetime="@ziyaret.Zaman.ToString("yyyy-MM-ddTHH:mm")"><strong>@ziyaret.Zaman.ToString("HH:mm")</strong><span>@ziyaret.Zaman.ToString("dd.MM.yyyy")</span></time>
+                <div><p class="etiket">SIRADAKİ RANDEVU</p><h2>@ziyaret.Hayvan</h2><p class="soluk">Veteriner randevunuzu onayladı.</p></div>
+                <a class="dugme iki" asp-controller="Randevular" asp-action="Index">Randevuları gör</a>
+            }
+            else
+            {
+                <span class="is-simge" aria-hidden="true">@(Model.HayvaniVar ? "◷" : "✳")</span>
+                <div><p class="etiket">BİR SONRAKİ ADIM</p><h2>@(Model.HayvaniVar ? "Yaklaşan onaylı randevunuz yok" : "İlk hasta dosyanızı açın")</h2><p class="soluk">@(Model.HayvaniVar ? "Yeni bir saat isteyebilir veya bekleyen taleplerinize bakabilirsiniz." : "Randevu istemek için önce evcil hayvanınızı kaydedin.")</p></div>
+                @if (Model.HayvaniVar) { <a class="dugme" asp-controller="Randevular" asp-action="Duzenle">Randevu iste</a> }
+                else { <a class="dugme" asp-controller="Hayvanlar" asp-action="Duzenle">Hayvan ekle</a> }
+            }
+        </section>
+    }
+    <div class="is-listesi">
+        <a class="is-karti" asp-controller="Randevular" asp-action="Index">
+            <span class="is-simge" aria-hidden="true">◷</span>
+            <div><h2>Randevular</h2><p>@(member ? "Taleplerinizin durumunu ve geçmiş muayeneleri görün." : "Randevu defterini açın ve ziyaret kayıtlarını inceleyin.")</p></div>
+            <span class="is-ok" aria-hidden="true">↗</span>
+        </a>
+        @if (member)
+        {
+            <a class="is-karti" asp-controller="Hayvanlar" asp-action="Index">
+                <span class="is-simge" aria-hidden="true">✳</span><div><h2>Evcil hayvanlarım</h2><p>Hayvanlarınızı ekleyin veya hasta dosyalarını açın.</p></div><span class="is-ok" aria-hidden="true">↗</span>
+            </a>
+        }
+        @if (admin)
+        {
+            <a class="is-karti" asp-controller="Hesap" asp-action="VeterinerEkle">
+                <span class="is-simge" aria-hidden="true">+</span><div><h2>Veteriner ekle</h2><p>Klinik ekibi için ayrı bir erişim hesabı açın.</p></div><span class="is-ok" aria-hidden="true">↗</span>
+            </a>
+        }
+    </div>
 }
-</section>

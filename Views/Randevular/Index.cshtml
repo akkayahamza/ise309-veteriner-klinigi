@@ -1,17 +1,45 @@
 @model List<Randevu>
-@{ ViewData["Title"] = "Randevular"; }
-<div class="baslik"><h1>Randevular</h1>
-@if (User.IsInRole("Uye")) { <a class="dugme" asp-action="Duzenle">Randevu iste</a> }
+@{
+    ViewData["Title"] = "Randevular";
+    var bekleyen = Model.Where(r => r.Durum == RandevuDurumu.Bekliyor).OrderBy(r => r.RandevuTarihi).ToList();
+    var gecmis = Model.Where(r => r.Durum != RandevuDurumu.Bekliyor).ToList();
+    var onayli = gecmis.Count(r => r.Durum == RandevuDurumu.Onaylandi);
+    var bolumler = new[] { (Ad: "Karar bekleyen talepler", Kayitlar: bekleyen), (Ad: "Sonuçlanan randevular", Kayitlar: gecmis) };
+}
+<div class="baslik"><div><p class="etiket">KLİNİK DEFTERİ</p><h1>Randevular</h1><p class="sayfa-tanim">Talepler, kararlar ve muayene kayıtları.</p></div>
+@if (User.IsInRole("Uye")) { <a class="dugme" asp-action="Duzenle"><span aria-hidden="true">+</span> Randevu iste</a> }
 </div>
-@if (Model.Count == 0) { <p class="kart">Henüz gösterilecek randevu yok.</p> }
-@foreach (var r in Model)
+<div class="ozetler" aria-label="Randevu özeti">
+    <div><strong>@bekleyen.Count</strong> Bekliyor</div>
+    <div><strong>@onayli</strong> Onaylandı</div>
+    <div><strong>@(gecmis.Count - onayli)</strong> Reddedildi</div>
+</div>
+@if (Model.Count == 0)
 {
-    <article class="kart">
-        <h2>@r.EvcilHayvan?.Ad</h2>
-        <p>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm") · @r.Veteriner?.UserName</p>
-        <p class="etiket">@(r.Durum == RandevuDurumu.Onaylandi ? "Onaylandı" : r.Durum == RandevuDurumu.Reddedildi ? "Reddedildi" : "Bekliyor")</p>
-        @if (r.Muayene != null) { <p><strong>Tanı:</strong> @r.Muayene.Tani</p><p>@r.Muayene.Notlar</p> }
-        <div class="eylemler">
+    <div class="bos-durum"><h2>Randevu defteri boş</h2>
+    <p>@(User.IsInRole("Uye") ? "İlk talebinizi oluşturduğunuzda, veterinerin kararı ve muayene notu burada görünecek." : "Randevu talepleri geldiğinde bu ekranda görünecek.")</p></div>
+}
+@foreach (var bolum in bolumler.Where(b => b.Kayitlar.Count > 0))
+{
+    <section class="defter">
+        <div class="defter-baslik"><h2>@bolum.Ad</h2><span>@bolum.Kayitlar.Count kayıt</span></div>
+        @foreach (var r in bolum.Kayitlar)
+        {
+            <article class="defter-satir">
+                <time class="randevu-zamani" datetime="@r.RandevuTarihi.ToString("yyyy-MM-ddTHH:mm")">
+                    <strong>@r.RandevuTarihi.ToString("HH:mm")</strong><span>@r.RandevuTarihi.ToString("dd.MM.yyyy")</span>
+                </time>
+                <div class="defter-govde">
+                    <div class="kayit-baslik"><h3>@r.EvcilHayvan?.Ad</h3>
+                        <span class="rozet @r.Durum">@(r.Durum == RandevuDurumu.Onaylandi ? "Onaylandı" : r.Durum == RandevuDurumu.Reddedildi ? "Reddedildi" : "Bekliyor")</span>
+                    </div>
+                    <p class="soluk">@r.EvcilHayvan?.Tur · @r.Veteriner?.UserName</p>
+                    @if (r.Muayene != null)
+                    {
+                        <div class="muayene-notu"><p><strong>Tanı:</strong> @r.Muayene.Tani</p>
+                        @if (!string.IsNullOrWhiteSpace(r.Muayene.Notlar)) { <p>@r.Muayene.Notlar</p> }</div>
+                    }
+                    <div class="eylemler">
         @if (r.Durum == RandevuDurumu.Bekliyor && User.IsInRole("Uye"))
         {
             <a class="dugme iki" asp-action="Duzenle" asp-route-id="@r.Id">Düzenle</a>
@@ -27,5 +55,8 @@
             @if (r.Muayene != null) { <form asp-action="MuayeneSil" asp-route-id="@r.Id" method="post"><button class="iki">Muayeneyi sil</button></form> }
         }
         </div>
-    </article>
+                </div>
+            </article>
+        }
+    </section>
 }

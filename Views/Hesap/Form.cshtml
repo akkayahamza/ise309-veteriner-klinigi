@@ -2,12 +2,29 @@
 @{
     var eylem = ViewContext.RouteData.Values["action"]?.ToString();
     ViewData["Title"] = eylem == "Giris" ? "Giriş yap" : eylem == "Kayit" ? "Üye ol" : "Veteriner ekle";
+    var aciklama = eylem == "Giris" ? "Randevularınıza ve hasta kayıtlarınıza dönün." : eylem == "Kayit" ? "Evcil hayvanlarınız ve randevularınız için bir klinik hesabı açın." : "Klinik randevularını takip edecek veteriner için ayrı bir hesap açın.";
 }
-<h1>@ViewData["Title"]</h1>
-<form class="kart form" asp-action="@eylem" method="post">
-    <div asp-validation-summary="All" role="alert"></div>
-    <label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="username" required>
-    <label asp-for="Parola"></label><input asp-for="Parola" autocomplete="@(eylem == "Giris" ? "current-password" : "new-password")" required>
-    @if (eylem != "Giris") { <small>En az 6 karakter, büyük ve küçük harf, rakam ve özel karakter.</small> }
-    <button>@ViewData["Title"]</button>
-</form>
+
+<div class="form-sahne">
+    <section class="form-govde">
+        <a class="geri" asp-controller="Home" asp-action="Index"><span aria-hidden="true">←</span> Ana sayfa</a>
+        <p class="etiket">KLİNİK PORTALI</p>
+        <h1>@ViewData["Title"]</h1>
+        <p class="form-aciklama">@aciklama</p>
+        <form class="form form-alanlari" asp-action="@eylem" method="post">
+        <div asp-validation-summary="All" role="alert"></div><div class="alan"><label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="@(eylem == "VeterinerEkle" ? "off" : "username")" placeholder="ornek@adres.com" required></div><div class="alan"><label asp-for="Parola"></label><input asp-for="Parola" autocomplete="@(eylem == "Giris" ? "current-password" : "new-password")" aria-describedby="@(eylem != "Giris" ? "parola-ipucu" : null)" required>@if (eylem != "Giris") { <small id="parola-ipucu">En az 6 karakter; büyük ve küçük harf, rakam ve özel karakter.</small> }</div><div class="form-alt"><button>@ViewData["Title"]</button>
+@if (eylem == "Giris") { <a asp-action="Kayit">Hesabınız yok mu?</a> }
+@if (eylem == "Kayit") { <a asp-action="Giris">Zaten üyeyim</a> }</div></form>
+    </section>
+    <aside class="form-rehber" aria-label="Form rehberi">
+        @if (eylem == "VeterinerEkle")
+{
+<span class="rehber-ikon" aria-hidden="true">+</span><h2>Veteriner yetkisi</h2><ol class="rehber-adim"><li><span>01</span><div><strong>Kendi randevuları</strong><p>Veteriner, kendisine atanan randevuları görür ve taleplere karar verir.</p></div></li><li><span>02</span><div><strong>Muayene kaydı</strong><p>Onayladığı randevulara tanı ve not ekleyebilir.</p></div></li></ol>
+}
+else
+{
+<div class="rehber-kedi"><img src="~/img/klinik-kedi.svg" asp-append-version="true" alt="" width="480" height="370"></div>
+<h2>Klinik dosyanız</h2><p>Hayvan kayıtlarınızı, randevularınızı ve muayene geçmişinizi aynı hesaptan takip edin.</p>
+}
+    </aside>
+</div>

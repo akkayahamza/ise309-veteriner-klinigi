@@ -9,7 +9,7 @@ public sealed class RandevuServisi(KlinikDb db, UserManager<IdentityUser> users)
 {
     public async Task<(int? Id,string? Hata)> Kaydet(string uye, int hayvan, string vet, DateTime zaman, int id = 0)
     {
-        if (zaman <= DateTime.Now || zaman > DateTime.Today.AddDays(90) || zaman.Hour is < 9 or > 16 ||
+        if (zaman <= DateTime.Now || zaman.Date > DateTime.Today.AddDays(90) || zaman.Hour is < 9 or > 16 ||
             zaman.Minute is not (0 or 30) || zaman.TimeOfDay.Ticks % TimeSpan.TicksPerMinute != 0)
             return (null,"Bugünden itibaren 90 gün içinde, 09.00–16.30 arasında yarım saatlik bir saat seçin.");
         if (!await db.EvcilHayvanlar.AnyAsync(x => x.Id == hayvan && x.SahipId == uye))
@@ -30,14 +30,19 @@ public sealed class RandevuServisi(KlinikDb db, UserManager<IdentityUser> users)
         { return (null,"Bu saat için çakışan randevu var."); }
     }
     public async Task<DateTime[]> Musait(string veteriner, DateOnly gun)
+        => (await SaatDilimleri(veteriner, gun)).Where(d => !d.Dolu).Select(d => d.Zaman).ToArray();
+
+    public async Task<(DateTime Zaman, bool Dolu)[]> SaatDilimleri(string veteriner, DateOnly gun, int? hayvan = null, int duzenlenen = 0)
     {
         var bas = gun.ToDateTime(new TimeOnly(9,0));
         if (bas.Date < DateTime.Today || bas.Date > DateTime.Today.AddDays(90)) return [];
         var vet = await users.FindByIdAsync(veteriner);
         if (vet is null || !await users.IsInRoleAsync(vet,"Veteriner")) return [];
         var son = bas.Date.AddDays(1);
-        var dolu = (await db.Randevular.Where(r => r.VeterinerId == veteriner && r.RandevuTarihi >= bas &&
+        var dolu = (await db.Randevular.Where(r => r.Id != duzenlenen && (r.VeterinerId == veteriner || (hayvan.HasValue && r.EvcilHayvanId == hayvan.Value)) && r.RandevuTarihi >= bas &&
             r.RandevuTarihi < son && r.Durum != RandevuDurumu.Reddedildi).Select(r => r.RandevuTarihi).ToListAsync()).ToHashSet();
-        return Enumerable.Range(0,16).Select(i => bas.AddMinutes(i*30)).Where(t => t > DateTime.Now && !dolu.Contains(t)).ToArray();
+        var simdi = DateTime.Now;
+        return Enumerable.Range(0,16).Select(i => bas.AddMinutes(i*30))
+            .Where(t => t > simdi).Select(t => (t, dolu.Contains(t))).ToArray();
     }
 }

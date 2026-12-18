@@ -88,6 +88,46 @@ try {
     Kontrol ((Sayfa $x $url).StatusCode -eq 404) 'Başka üyenin hayvanı için saat sorgulanamaz'
     Kontrol ([Net.WebUtility]::HtmlDecode((Sayfa $u '/').Content).Contains('SIRADAKİ RANDEVU')) 'Üye paneli yaklaşan onaylı randevuyu gösterir'
     Kontrol ((Post $u '/Randevular/Iptal/2' '/Randevular' @{}).StatusCode -eq 200 -and (Sayfa $u '/api/randevular?durum=Bekliyor').Content -eq '[]') 'Üye bekleyen talebi sildi'
+    Kontrol ((Sayfa $u '/Klinik').StatusCode -eq 403) 'Üye klinik yönetimine erişemedi'
+    Kontrol ((Post $a '/Klinik/Hizmet' '/Klinik/Hizmet' @{Id=0;Ad='Dis bakimi';Sure=45;Ucret='150.50'}).Content.Contains('Dis bakimi')) 'Admin fiyatlı 45 dakikalık hizmet oluşturdu'
+    $hekim=(Sayfa $a "/Klinik/Hekim/$vetId")
+    Kontrol ($hekim.StatusCode -eq 200 -and $hekim.Content.Contains('Hizmetler')) 'Hekim profili formu açıldı'
+    $ayar=@{VeterinerId=$vetId;Ad='Vet Deneme';Uzmanlik='Dis';'Hizmetler[0]'='1';'Hizmetler[1]'='2'}
+    for($d=0;$d -lt 7;$d++){
+        $ayar["Gunler[$d].Acik"] = if ($d -eq [int](Get-Date).Date.AddDays(1).DayOfWeek) {'true'} else {'false'}
+        $ayar["Gunler[$d].Baslangic"]='09:00'; $ayar["Gunler[$d].Bitis"]='16:30'
+    }
+    $hesap=Post $a '/Klinik/Hekim' "/Klinik/Hekim/$vetId" $ayar
+    Kontrol ($hesap.BaseResponse.RequestMessage.RequestUri.AbsolutePath -eq '/Klinik') 'Hekime hizmet, uzmanlık ve güne özel müsaitlik atandı'
+    $uygun=(Sayfa $u '/Randevular/Hekimler?hizmetId=2').Content | ConvertFrom-Json -NoEnumerate
+    Kontrol ($uygun.Count -eq 1 -and $uygun[0].id -eq $vetId) 'Hizmet için yalnızca yetkili hekim listelendi'
+    $kapali=(Get-Date).Date.AddDays(2).ToString('yyyy-MM-dd')
+    $bos=(Sayfa $u "/Randevular/Saatler?veteriner=$vetId&gun=$kapali&hayvan=1&hizmetId=2").Content
+    Kontrol ($bos -eq '[]') 'Hekimin kapalı gününde saat dönmedi'
+    $uzun=Post $u '/Randevular/Duzenle' '/Randevular/Duzenle' @{Id=0;EvcilHayvanId=1;VeterinerId=$vetId;HizmetId=2;RandevuTarihi=($gun+'T13:00')}
+    Kontrol ($uzun.Content.Contains('Dis bakimi') -and $uzun.Content.Contains('45 dk')) '45 dakikalık randevu kaydedildi ve detayları gösterildi'
+    $dilim=(Sayfa $u "/Randevular/Saatler?veteriner=$vetId&gun=$gun&hayvan=1&hizmetId=2").Content | ConvertFrom-Json -NoEnumerate
+    Kontrol (($dilim | Where-Object saat -eq '13:30').dolu -and -not ($dilim | Where-Object saat -eq '13:45').dolu) '13.30 dolu, 13.45 bitiş sınırı seçilebilir'
+    $ret=Post $x '/Randevular/Duzenle' '/Randevular/Duzenle' @{Id=0;EvcilHayvanId=2;VeterinerId=$vetId;HizmetId=2;RandevuTarihi=($gun+'T13:30')}
+    Kontrol ([Net.WebUtility]::HtmlDecode($ret.Content).Contains('çakışan randevu')) 'MVC 45 dakikalık aralıkta çakışmayı engelledi'
+    $mret=Mcp $u 'tools/call' 6 @{name='randevu_talebi_olustur';arguments=@{evcilHayvanId=1;veterinerId=$vetId;tarihSaat=($gun+'T13:30');hizmetId=2}} $ver
+    Kontrol ((($mret.result.content[0].text | ConvertFrom-Json).basarili) -eq $false) 'MCP aynı çakışmayı engelledi'
+    $null=Post $a '/Klinik/Hizmet' '/Klinik/Hizmet/2' @{Id=2;Ad='Dis bakimi';Sure=60;Ucret=200}
+    $snap=((Sayfa $u '/api/randevular?durum=Bekliyor').Content|ConvertFrom-Json -NoEnumerate)[0]
+    Kontrol ($snap.hizmetAdi -eq 'Dis bakimi' -and $snap.sureDakika -eq 45 -and $snap.ucret -eq 150.50) 'Hizmet değişince kayıtlı fiyat ve süre değişmedi'
+    $null=Post $a '/Randevular/Karar/3' '/Randevular' @{onay='true'}
+    Kontrol ((Sayfa $u '/api/randevular?durum=Bekliyor').Content -eq '[]') 'Admin atanan talebi onayladı'
+    $bugun=(Get-Date).Date.ToString('yyyy-MM-dd')
+    $asi=Post $v '/Asilar/Duzenle' '/Asilar/Duzenle?hayvan=1' @{Id=0;EvcilHayvanId=1;Ad='Kuduz';YapildigiTarih=$bugun;SonrakiDoz=$gun}
+    Kontrol ($asi.Content.Contains('Kuduz') -and (Sayfa $u '/Asilar?hayvan=1').Content.Contains('Kuduz')) 'Veteriner aşı ekledi; sahibi gördü'
+    Kontrol ((Sayfa $x '/Asilar?hayvan=1').StatusCode -eq 404 -and (Sayfa $u '/Asilar/Duzenle?hayvan=1&id=1').StatusCode -eq 403) 'Aşı kaydı sahipliği ve yazma yetkisi korundu'
+    $yeni=Post $v '/Asilar/Duzenle' '/Asilar/Duzenle?hayvan=1&id=1' @{Id=1;EvcilHayvanId=1;Ad='Kuduz rapel';YapildigiTarih=$bugun;SonrakiDoz=$gun}
+    Kontrol ($yeni.Content.Contains('Kuduz rapel')) 'Aşı kaydı düzenlendi'
+    $sil=Post $v '/Asilar/Sil/1' '/Asilar?hayvan=1' @{}
+    Kontrol (-not $sil.Content.Contains('Kuduz rapel')) 'Aşı kaydı silindi'
+    $null=Post $a '/Klinik/HizmetSil/2' '/Klinik' @{}
+    $arsiv=((Sayfa $u "/api/randevular?gun=$gun").Content|ConvertFrom-Json | Where-Object id -eq 3)
+    Kontrol ($arsiv.hizmetAdi -eq 'Dis bakimi' -and $arsiv.ucret -eq 150.50) 'Hizmet silinince eski randevu detayı korundu'
     if ($Gorsel) {
         $env:ISE309_QA_GUN=$gun
         $env:ISE309_URL=$base

@@ -4,7 +4,7 @@
 - **Ders grubu:** ISE309 Web Programlama · 1. Öğretim A Grubu
 - **GitHub:** [akkayahamza/ise309-veteriner-klinigi](https://github.com/akkayahamza/ise309-veteriner-klinigi)
 
-ISE309 Web Programlama projesi. Tek bir klinikte evcil hayvan kaydı, randevu takibi ve muayene geçmişi. ASP.NET Core MVC, .NET 10, EF Core, SQLite, ASP.NET Core Identity ve MCP C# SDK kullanır.
+ISE309 Web Programlama projesi. Tek bir klinikte hizmet kataloğu, hekim takvimi, evcil hayvan dosyaları, aşı kayıtları, randevular ve muayene geçmişi. ASP.NET Core MVC, .NET 10, EF Core, SQLite, ASP.NET Core Identity, MCP C# SDK, Bootstrap 5 Grid ve jQuery doğrulama kullanır.
 
 ## Çalıştırma
 
@@ -21,14 +21,22 @@ Remove-Item Env:Clinic__AdminPassword
 
 [Uygulamayı aç](http://127.0.0.1:5093). İlk açılışta SQLite dosyası ve Identity rolleri otomatik oluşur. Yönetici parolası kaynak kodunda tutulmaz; mevcut yöneticiye başlangıç ayarından yeniden parola atanmaz. `Calistir.ps1`, varsa `D:\ISE309-Tools\dotnet\dotnet.exe` kullanır; diğer makinelerde PATH'teki `dotnet` yeterlidir. Paket ve geçici dosyalar `.local/`, veritabanı ve anahtarlar `App_Data/` içindedir. Bu klasörler Git'e dahil değildir. Veritabanı yolu gerekirse `Clinic__DataPath` ile değiştirilebilir.
 
+### Ders sunumu
+
+```powershell
+.\Calistir.ps1 -DersDemosu
+```
+
+Bu seçenek yalnızca `127.0.0.1` üzerinde dinler ve normal verilerden ayrı `App_Data/ders-demo/` klasörünü kullanır. Yönergedeki parola terminale gizli olarak yazılır; depoda tutulmaz. Yönetici e-postası `b211200036@sakarya.edu.tr`. İlk açılışta EF Core migration’ları uygulanır; normal çalıştırmada mevcut Identity ve klinik kayıtları korunur.
+
 ## Roller ve örnek gösterim
 
-1. **Admin** ile gir, **Veteriner ekle** menüsünden bir veteriner hesabı aç. Yönetici tüm randevuları görebilir.
-2. Çıkıp **Üye ol** ile yeni bir üye oluştur. **Evcil hayvanlarım** ekranından bir hayvan ekle. **Randevular** ekranından veteriner ve boş bir saat seç. Talep **Bekliyor** görünür; üye kendi bekleyen talebini düzenleyebilir veya silebilir.
-3. Aynı veteriner ve aynı saat için ikinci talebin reddedildiğini göster. Aynı hayvanın aynı saatte başka bir veterinere atanması da engellenir. Reddedilen talebin saati tekrar kullanılabilir.
-4. **Veteriner** hesabıyla gir ve kendine atanmış talebi onayla veya reddet. Onaylı kayıt için tanı ve muayene notu ekle. Üye kendi hayvanının muayene geçmişini görür.
+1. **Admin** ile gir. **Klinik yönetimi** altında açılış ve kapanışı ayarla. En az bir hizmet için ücret ve süre gir (örneğin 45 dakikalık diş bakımı). **Veteriner ekle** ile hekim hesabı aç; hekim kaydında uzmanlık, verebildiği hizmetler ve haftalık müsaitliği belirle.
+2. **Üye ol** ile bir hesap oluştur. **Evcil hayvanlarım** ekranında tür, ırk, doğum tarihi ve kilo bilgilerini kaydet. **Randevular** ekranında hayvanı, hizmeti, uygun hekimi ve saati seç. Talep **Bekliyor** olarak oluşur. Üye kendi bekleyen talebini düzenleyebilir veya silebilir.
+3. 10.00’da başlayan 45 dakikalık talep varken 10.30’u dene: saat görünür ama seçilemez. 10.45, başka engel yoksa seçilebilir. Hizmetin adı, ücreti ve süresi randevuda saklanır; sonradan katalog değişse de eski kayıt değişmez.
+4. **Admin** veya atanmış **Veteriner** ile talebi onayla ya da reddet. Veteriner onaylanan randevuya muayene ve tanı notu ekleyebilir. **Aşı kayıtları** ekranında aşı adı, uygulama tarihi ve sonraki doz tarihini gir. Üye yalnızca kendi hayvanının aşı ve muayene geçmişini görür.
 
-Randevular klinik saatine göre 09.00–16.30 arasında, 30 dakikalık dilimlerle ve 90 günlük pencere içinde alınır. Dolu dilimler görünür ancak seçilemez. Çakışma hem uygulama kontrolü hem veritabanındaki benzersiz indekslerle engellenir. Muayene randevuya bire bir bağlıdır; geçmişi olan hayvan yanlışlıkla silinmesin diye silme engellenir.
+Saatler klinik ve hekim mesaisinin kesişimine, hizmetin süresine ve mevcut randevulara göre hesaplanır. Tarih seçimi 90 günle sınırlıdır. Klinik yine 09.00–17.00 ve genel muayene kaydıyla açılır; admin bu ayarları değiştirebilir.
 
 ## Veri modeli ve ekranlar
 
@@ -37,6 +45,8 @@ Randevular klinik saatine göre 09.00–16.30 arasında, 30 dakikalık dilimlerl
 - Bir üye birden fazla evcil hayvan kaydedebilir. `EvcilHayvanlar.SahipId`, hayvanı üyenin `AspNetUsers` kaydına bağlar.
 - Bir hayvanın birden fazla randevusu olabilir. Her randevu `EvcilHayvanId` ile hayvana, `VeterinerId` ile görevli hekimin kullanıcı kaydına bağlanır.
 - Her randevunun en fazla bir muayenesi vardır. `Muayeneler.RandevuId` benzersizdir; tanı ve notlar bu tabloda tutulur.
+- `HekimProfilleri` uzmanlığı, `HekimHizmetleri` hekimin verebildiği hizmetleri, `HekimSaatleri` haftalık çalışma aralıklarını saklar. Klinik saatleri `KlinikSaatleri` tablosundadır.
+- `AsiKayitlari` bir evcil hayvana bağlıdır. `Randevular` ise hizmet adı, ücret ve süreyi randevu anındaki değerleriyle saklar.
 - Identity, kullanıcılarla roller arasındaki ilişkiyi `AspNetUserRoles` tablosunda saklar. Üye ve hekim görünürlüğü bu roller ve ilgili kayıt bağlantılarıyla sınırlandırılır.
 
 | Ana sayfa | Randevu ve muayene |
@@ -61,7 +71,10 @@ GET /api/randevular?durum=Onaylandi&gun=2026-12-19
     "id": 1,
     "hayvan": "Misket",
     "randevuTarihi": "2026-12-19T10:00:00",
-    "durum": "Onaylandi"
+    "durum": "Onaylandi",
+    "hizmetAdi": "Genel muayene",
+    "sureDakika": 30,
+    "ucret": 0
   }
 ]
 ```
@@ -80,7 +93,7 @@ Yerel adres: `http://127.0.0.1:5093/mcp`. Streamable HTTP kullanılır. Araçlar
 {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"randevu_talebi_olustur","arguments":{"evcilHayvanId":1,"veterinerId":"<gerçek-id>","tarihSaat":"2026-12-18T10:00"}}}
 ```
 
-Veteriner kimliğini ilk aracın çıktısından, hayvan kimliğini kendi kaydından al. Örnek tarihler yerine boş ve ileri bir saat seç. Son araç **SQLite'a yazar** ve MVC formuyla aynı çakışma ve sahiplik kontrollerini kullanır.
+Üç araçta da gerektiğinde `hizmetId` verilebilir; örneklerde varsayılan genel muayene kullanılır. Veteriner kimliğini ilk aracın çıktısından, hayvan kimliğini kendi kaydından al. Örnek tarihler yerine boş ve ileri bir saat seç. Son araç **SQLite'a yazar** ve MVC formuyla aynı çakışma ve sahiplik kontrollerini kullanır.
 
 PowerShell MCP test istemcisiyle üç araç da ayrı bir SQLite veritabanında çağrıldı. Aşağıdaki kayıt sunucudan gelen yanıtları gösterir. Son çağrının oluşturduğu randevu REST ile de okundu.
 
@@ -93,8 +106,4 @@ PowerShell MCP test istemcisiyle üç araç da ayrı bir SQLite veritabanında �
 .\qa\Dogrula.ps1
 ```
 
-Testler ayrı bir SQLite veritabanında çalışır: hesap rolleri, kayıt sahipliği, çakışma, muayene, LINQ filtreli REST, üç MCP aracının çağrılması ve yazılan talebin REST'ten okunması. Çalışan uygulamanın verisine dokunmaz.
-
-## Mevcut kapsam
-
-Bu sürüm, tek klinikte sabit çalışma saatleriyle randevu ve muayene akışını kapsar. Hizmet kataloğu (süre ve ücret), hekime özel müsaitlik ve aşı kaydı yönetimi ayrı modüller olarak uygulanmamıştır.
+Testler ayrı bir SQLite veritabanında çalışır. Roller, kayıt sahipliği, aşı ekleme/düzenleme/silme, 45 dakikalık aralıkta MVC ve MCP çakışması, süre ve ücretin geçmiş randevuda korunması, LINQ filtreli REST ve üç MCP çağrısı kontrol edilir. Çalışan uygulamanın verisine dokunulmaz.

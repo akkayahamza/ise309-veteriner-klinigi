@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Net;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
@@ -14,6 +16,16 @@ builder.Services.AddDbContext<KlinikDb>(o => o.UseSqlite(
     new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = Path.Combine(data, "klinik.db"), ForeignKeys = true }.ToString()));
 builder.Services.AddIdentity<IdentityUser, IdentityRole>()
     .AddEntityFrameworkStores<KlinikDb>();
+var dersDemosu=builder.Configuration.GetValue<bool>("Clinic:LocalCourseDemo");
+if(dersDemosu)
+{
+    if(!builder.Environment.IsDevelopment() || !string.Equals(builder.Configuration["Clinic:AdminEmail"],
+        "b211200036@sakarya.edu.tr",StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Ders demosu için Development ve ders yönetici e-postası gereklidir.");
+    builder.WebHost.ConfigureKestrel(o=>o.Listen(IPAddress.Loopback,builder.Configuration.GetValue<int>("Clinic:DemoPort",5093)));
+    builder.Services.RemoveAll<IPasswordValidator<IdentityUser>>();
+    builder.Services.AddScoped<IPasswordValidator<IdentityUser>,DersDemoParola>();
+}
 builder.Services.ConfigureApplicationCookie(o =>
 {
     o.LoginPath = "/Hesap/Giris";

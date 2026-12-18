@@ -7,7 +7,9 @@
 {
     <article class="kart">
         <h2>@h.Ad</h2><p class="soluk">@h.Tur · Doğum: @(h.DogumTarihi?.ToString("dd.MM.yyyy") ?? "Belirtilmedi")</p>
+                @if(!string.IsNullOrWhiteSpace(h.Irk) || h.Kilo.HasValue){<p class="soluk">Irk: @(h.Irk ?? "Belirtilmedi") · Kilo: @(h.Kilo?.ToString("0.##") ?? "Belirtilmedi")</p>}
         <div class="eylemler">
+        <a class="dugme iki" asp-controller="Asilar" asp-action="Index" asp-route-hayvan="@h.Id">Aşı kayıtları</a>
         <a class="dugme iki" asp-action="Duzenle" asp-route-id="@h.Id">Düzenle</a>
         @if (h.Randevular.Count == 0) { <form asp-action="Sil" asp-route-id="@h.Id" method="post"><button class="iki">Sil</button></form> }
         </div>

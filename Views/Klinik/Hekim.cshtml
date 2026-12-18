@@ -1,0 +1,25 @@
+@model HekimFormu
+@{
+    ViewData["Title"]="Hekim bilgilerini düzenle";
+    var günler=new[]{"Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"};
+}
+<section class="form-govde">
+    <a class="geri" asp-action="Index">Klinik yönetimi</a><p class="etiket">HEKİM DOSYASI</p><h1>@ViewData["Title"]</h1><p>@Model.Email</p>
+    <form class="form form-alanlari" asp-action="Hekim" method="post">
+        <div asp-validation-summary="All" role="alert"></div><input asp-for="VeterinerId" type="hidden">
+        <div class="alan-cift"><div class="alan"><label asp-for="Ad"></label><input asp-for="Ad" required maxlength="100"></div><div class="alan"><label asp-for="Uzmanlik"></label><input asp-for="Uzmanlik" required maxlength="160"></div></div>
+        <fieldset><legend>Verdiği hizmetler</legend>
+        @foreach(var h in Model.Katalog){<label class="klinik-onay"><input type="checkbox" name="Hizmetler" value="@h.Id" checked="@Model.Hizmetler.Contains(h.Id)"> @h.Ad</label>}
+        @if(Model.Katalog.Count==0){<p>Önce bir hizmet tanımlayın.</p>}
+        </fieldset>
+        <fieldset><legend>Haftalık müsaitlik</legend><p>Klinik saatleriyle kesişen aralıklarda randevu alınabilir.</p>
+        @foreach(var i in new[]{1,2,3,4,5,6,0})
+        {
+            <div class="klinik-gun"><label class="klinik-onay"><input asp-for="Gunler[i].Acik"> @günler[i]</label>
+            <div class="alan"><label asp-for="Gunler[i].Baslangic">Başlangıç</label><input asp-for="Gunler[i].Baslangic" type="time" asp-format="{0:HH:mm}"></div>
+            <div class="alan"><label asp-for="Gunler[i].Bitis">Bitiş</label><input asp-for="Gunler[i].Bitis" type="time" asp-format="{0:HH:mm}"></div></div>
+        }
+        </fieldset>
+        <div class="form-alt"><button>Hekim bilgilerini kaydet</button><a asp-action="Index">Vazgeç</a></div>
+    </form>
+</section>

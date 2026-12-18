@@ -33,7 +33,7 @@
                     <div class="kayit-baslik"><h3>@r.EvcilHayvan?.Ad</h3>
                         <span class="rozet @r.Durum">@(r.Durum == RandevuDurumu.Onaylandi ? "Onaylandı" : r.Durum == RandevuDurumu.Reddedildi ? "Reddedildi" : "Bekliyor")</span>
                     </div>
-                    <p class="soluk">@r.EvcilHayvan?.Tur · @r.Veteriner?.UserName</p>
+                    <p class="soluk">@r.HizmetAdi · @r.SureDakika dk · @r.Ucret.ToString("0.00",System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) TL</p><p class="soluk">@r.EvcilHayvan?.Tur · @r.Veteriner?.UserName</p>
                     @if (r.Muayene != null)
                     {
                         <div class="muayene-notu"><p><strong>Tanı:</strong> @r.Muayene.Tani</p>
@@ -45,7 +45,7 @@
             <a class="dugme iki" asp-action="Duzenle" asp-route-id="@r.Id">Düzenle</a>
             <form asp-action="Iptal" asp-route-id="@r.Id" method="post"><button class="iki">Talebi sil</button></form>
         }
-        @if (User.IsInRole("Veteriner") && r.Durum == RandevuDurumu.Bekliyor)
+        @if ((User.IsInRole("Admin") || User.IsInRole("Veteriner")) && r.Durum == RandevuDurumu.Bekliyor)
         {
             <form asp-action="Karar" asp-route-id="@r.Id" method="post"><button name="onay" value="true">Onayla</button> <button class="iki" name="onay" value="false">Reddet</button></form>
         }

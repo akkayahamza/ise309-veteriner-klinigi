@@ -10,7 +10,7 @@ using VeterinerKlinigi.Services;
 namespace VeterinerKlinigi.Controllers;
 
 [Authorize]
-public class RandevularController(KlinikDb db,UserManager<IdentityUser> users,RandevuServisi servis) : Controller
+public class RandevularController(KlinikDb db,RandevuServisi servis) : Controller
 {
     private string Kisi => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private IQueryable<Randevu> Gorunur()
@@ -27,13 +27,13 @@ public class RandevularController(KlinikDb db,UserManager<IdentityUser> users,Ra
         if (id==0) return View(await Secenekler(new RandevuFormu()));
         var r=await Gorunur().SingleOrDefaultAsync(x=>x.Id==id && x.Durum==RandevuDurumu.Bekliyor);
         if (r is null) return NotFound();
-        return View(await Secenekler(new RandevuFormu { Id=r.Id, EvcilHayvanId=r.EvcilHayvanId, VeterinerId=r.VeterinerId, RandevuTarihi=r.RandevuTarihi }));
+        return View(await Secenekler(new RandevuFormu { Id=r.Id, EvcilHayvanId=r.EvcilHayvanId, VeterinerId=r.VeterinerId, HizmetId=r.HizmetId??1, RandevuTarihi=r.RandevuTarihi }));
     }
     [HttpPost,Authorize(Roles="Uye")] public async Task<IActionResult> Duzenle(RandevuFormu f)
     {
         if (ModelState.IsValid)
         {
-            var (_,hata)=await servis.Kaydet(Kisi,f.EvcilHayvanId,f.VeterinerId,f.RandevuTarihi!.Value,f.Id);
+            var (_,hata)=await servis.Kaydet(Kisi,f.EvcilHayvanId,f.VeterinerId,f.RandevuTarihi!.Value,f.Id,f.HizmetId);
             if (hata is null) return RedirectToAction(nameof(Index));
             ModelState.AddModelError("",hata);
         }
@@ -41,7 +41,7 @@ public class RandevularController(KlinikDb db,UserManager<IdentityUser> users,Ra
     }
     [HttpGet, Authorize(Roles = "Uye")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Saatler(int hayvan, string veteriner, DateOnly gun, int id = 0)
+    public async Task<IActionResult> Saatler(int hayvan, string veteriner, DateOnly gun, int id = 0, int hizmetId = 1)
     {
         if (!ModelState.IsValid || hayvan <= 0 || id < 0 || string.IsNullOrWhiteSpace(veteriner))
             return BadRequest();
@@ -50,7 +50,7 @@ public class RandevularController(KlinikDb db,UserManager<IdentityUser> users,Ra
         if (id != 0 && !await Gorunur().AnyAsync(r => r.Id == id && r.Durum == RandevuDurumu.Bekliyor))
             return NotFound();
 
-        var saatler = await servis.SaatDilimleri(veteriner, gun, hayvan, id);
+        var saatler = await servis.SaatDilimleri(veteriner, gun, hayvan, id, hizmetId);
         return Json(saatler.Select(t => new
         {
             saat = t.Zaman.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
@@ -58,10 +58,23 @@ public class RandevularController(KlinikDb db,UserManager<IdentityUser> users,Ra
         }));
     }
 
+    [HttpGet,Authorize(Roles="Uye")]
+    [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+    public async Task<IActionResult> Hekimler(int hizmetId)
+    {
+        if(!ModelState.IsValid || hizmetId<=0) return BadRequest();
+        var hekimler=await servis.Hekimler(hizmetId);
+        var adlar=await db.HekimProfilleri.AsNoTracking().ToDictionaryAsync(v=>v.VeterinerId,v=>v.Ad);
+        return Json(hekimler.Select(v=>new {id=v.Id, ad=adlar.GetValueOrDefault(v.Id,v.UserName??"Veteriner")}));
+    }
     private async Task<RandevuFormu> Secenekler(RandevuFormu f)
     {
         f.Hayvanlar=new SelectList(await db.EvcilHayvanlar.Where(h=>h.SahipId==Kisi).OrderBy(h=>h.Ad).ToListAsync(),"Id","Ad");
-        f.Veterinerler=new SelectList((await users.GetUsersInRoleAsync("Veteriner")).OrderBy(u=>u.UserName),"Id","UserName");
+        var katalog=await db.Hizmetler.AsNoTracking().OrderBy(h=>h.Ad).ToListAsync();
+        if(katalog.Count>0 && !katalog.Any(h=>h.Id==f.HizmetId)) f.HizmetId=katalog[0].Id;
+        f.Hizmetler=new SelectList(katalog.Select(h=>new {h.Id,Etiket=$"{h.Ad} · {h.Sure} dk · {h.Ucret:0.00} TL"}),"Id","Etiket");
+        var adlar=await db.HekimProfilleri.AsNoTracking().ToDictionaryAsync(v=>v.VeterinerId,v=>v.Ad);
+        f.Veterinerler=new SelectList((await servis.Hekimler(f.HizmetId)).Select(h=>new {h.Id,Ad=adlar.GetValueOrDefault(h.Id,h.UserName??"Veteriner")}),"Id","Ad");
         return f;
     }
 
@@ -72,7 +85,7 @@ public class RandevularController(KlinikDb db,UserManager<IdentityUser> users,Ra
         db.Remove(r);
         return await KaydiBitir();
     }
-    [HttpPost,Authorize(Roles="Veteriner")] public async Task<IActionResult> Karar(int id,bool onay)
+    [HttpPost,Authorize(Roles="Admin,Veteriner")] public async Task<IActionResult> Karar(int id,bool onay)
     {
         var r=await Gorunur().SingleOrDefaultAsync(x=>x.Id==id);
         if (r is null) return NotFound();
@@ -126,7 +139,7 @@ public class RandevularController(KlinikDb db,UserManager<IdentityUser> users,Ra
             q=q.Where(r=>r.RandevuTarihi>=bas && r.RandevuTarihi<son);
         }
         var satirlar=await q.OrderBy(r=>r.RandevuTarihi).Take(100)
-            .Select(r=>new {r.Id,hayvan=r.EvcilHayvan!.Ad,r.RandevuTarihi,r.Durum}).ToListAsync();
-        return Json(satirlar.Select(r=>new {r.Id,r.hayvan,r.RandevuTarihi,durum=r.Durum.ToString()}));
+            .Select(r=>new {r.Id,hayvan=r.EvcilHayvan!.Ad,r.RandevuTarihi,r.Durum,r.HizmetAdi,r.SureDakika,r.Ucret}).ToListAsync();
+        return Json(satirlar.Select(r=>new {r.Id,r.hayvan,r.RandevuTarihi,durum=r.Durum.ToString(),r.HizmetAdi,r.SureDakika,r.Ucret}));
     }
 }

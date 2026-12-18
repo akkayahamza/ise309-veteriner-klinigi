@@ -9,7 +9,7 @@ public static class KlinikKurulum
     {
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
-        await sp.GetRequiredService<KlinikDb>().Database.EnsureCreatedAsync();
+        await sp.GetRequiredService<KlinikDb>().Database.MigrateAsync();
         var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var ad in new[] { "Admin", "Veteriner", "Uye" })
             if (!await roles.RoleExistsAsync(ad)) Kontrol(await roles.CreateAsync(new IdentityRole(ad)));

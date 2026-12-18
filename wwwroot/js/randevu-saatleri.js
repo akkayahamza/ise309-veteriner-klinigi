@@ -6,7 +6,7 @@
     const panel = form.querySelector('[data-saat-paneli]');
     const gun = form.querySelector('#randevu-gun');
     const vet = form.querySelector('[name="VeterinerId"]');
-    const hayvan = form.querySelector('[name="EvcilHayvanId"]');
+    const hizmet = form.querySelector('[name="HizmetId"]'); const hayvan = form.querySelector('[name="EvcilHayvanId"]');
     const id = form.querySelector('[name="Id"]');
     const secenekler = form.querySelector('[data-saatler]');
     const mesaj = form.querySelector('[data-saat-mesaj]');
@@ -36,7 +36,7 @@
         mesaj.textContent = 'Müsait saatler kontrol ediliyor…';
         try {
             const url = new URL(form.dataset.saatFormu, window.location.href);
-            url.search = new URLSearchParams({ hayvan: hayvan.value, veteriner: vet.value, gun: gun.value, id: id.value });
+            url.search = new URLSearchParams({ hayvan: hayvan.value, veteriner: vet.value, gun: gun.value, id: id.value, hizmetId: hizmet.value });
             const cevap = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
             if (!cevap.ok || !cevap.headers.get('content-type')?.includes('application/json')) throw new Error('Saatler alınamadı');
             const saatler = await cevap.json();
@@ -80,5 +80,26 @@
         }
     }
     for (const alan of [gun, vet, hayvan]) alan.addEventListener('change', () => yenile());
+    let hekimIstegi = 0;
+    hizmet.addEventListener('change', async () => {
+        const sira=++hekimIstegi;
+        const eski=vet.value;
+        vet.replaceChildren(new Option('Veteriner seç',''));
+        yenile();
+        mesaj.textContent='Hekimler yükleniyor…';
+        try {
+            const url=new URL(form.dataset.hekimler,location.href);
+            url.searchParams.set('hizmetId',hizmet.value);
+            const res=await fetch(url,{cache:'no-store'});
+            if(!res.ok) throw new Error();
+            const hekimler=await res.json();
+            if(sira!==hekimIstegi) return;
+            for(const h of hekimler) vet.add(new Option(h.ad,h.id,false,h.id===eski));
+            if(hekimler.length===0) { mesaj.textContent='Bu hizmeti veren hekim bulunamadı.'; return; }
+            yenile();
+        } catch {
+            if(sira===hekimIstegi) mesaj.textContent='Hekim listesi yüklenemedi. Sayfayı yenileyin.';
+        }
+    });
     yenile(native.value);
 })();

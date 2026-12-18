@@ -1,0 +1,41 @@
+@model List<Hizmet>
+@{
+    ViewData["Title"]="Klinik yönetimi";
+    var saat=(KlinikSaatleri)ViewBag.Saat;
+    var hekimler=(List<Microsoft.AspNetCore.Identity.IdentityUser>)ViewBag.Hekimler;
+    var profiller=(Dictionary<string,HekimProfili>)ViewBag.Profiller;
+    string Zaman(int d)=>TimeSpan.FromMinutes(d).ToString(@"hh\:mm");
+}
+<div class="baslik"><div><p class="etiket">YÖNETİM</p><h1>Klinik yönetimi</h1><p class="sayfa-tanim">Çalışma saatleri, hizmetler ve hekimler.</p></div></div>
+<section class="kart">
+    <h2>Klinik çalışma saatleri</h2>
+    <form class="form form-alanlari" asp-action="Saat" method="post">
+        <div class="row g-3">
+            <div class="alan col-12 col-sm-6"><label for="baslangic">Açılış</label><input id="baslangic" name="baslangic" type="time" required value="@Zaman(saat.Baslangic)"></div>
+            <div class="alan col-12 col-sm-6"><label for="bitis">Kapanış</label><input id="bitis" name="bitis" type="time" required value="@Zaman(saat.Bitis)"></div>
+        </div><div class="form-alt"><button>Çalışma saatlerini kaydet</button></div>
+    </form>
+</section>
+<div class="baslik"><h2>Hizmetler</h2><a class="dugme" asp-action="Hizmet">Hizmet ekle</a></div>
+@if(Model.Count==0){<div class="bos-durum">Henüz hizmet kaydı yok.</div>}
+<div class="kayitlar">
+@foreach(var h in Model)
+{
+    <article class="kart"><h3>@h.Ad</h3><p>@h.Sure dk · @h.Ucret.ToString("0.00",System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) TL</p>
+        <div class="eylemler"><a class="dugme iki" asp-action="Hizmet" asp-route-id="@h.Id">Düzenle</a>
+        <form asp-action="HizmetSil" asp-route-id="@h.Id" method="post"><button class="iki">Sil</button></form></div>
+    </article>
+}
+</div>
+<div class="baslik"><h2>Veteriner hekimler</h2><a class="dugme" asp-controller="Hesap" asp-action="VeterinerEkle">Veteriner ekle</a></div>
+@if(hekimler.Count==0){<div class="bos-durum">Henüz hekim hesabı yok.</div>}
+<div class="kayitlar">
+@foreach(var h in hekimler)
+{
+    var profil=profiller.GetValueOrDefault(h.Id);
+    <article class="kart"><h3>@(profil?.Ad ?? h.Email)</h3><p>@(profil?.Uzmanlik ?? "Uzmanlık ve müsaitlik henüz girilmemiş.")</p>
+        <div class="eylemler"><a class="dugme iki" asp-action="Hekim" asp-route-id="@h.Id">Hekim bilgilerini düzenle</a>
+        <form asp-action="HekimSil" asp-route-id="@h.Id" method="post"><button class="iki">Sil</button></form></div>
+    </article>
+}
+</div>

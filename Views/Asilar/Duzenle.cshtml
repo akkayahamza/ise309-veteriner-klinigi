@@ -1,0 +1,13 @@
+@model AsiKaydi
+@{ ViewData["Title"]=Model.Id==0 ? "Aşı kaydı ekle" : "Aşı kaydını düzenle"; }
+<section class="form-govde">
+    <a class="geri" asp-action="Index" asp-route-hayvan="@Model.EvcilHayvanId">Aşı kayıtları</a><p class="etiket">HASTA DOSYASI</p><h1>@ViewData["Title"]</h1><p>@ViewBag.HayvanAdi</p>
+    <form class="form form-alanlari" asp-action="Duzenle" method="post">
+        <div asp-validation-summary="All" role="alert"></div><input asp-for="Id" type="hidden"><input asp-for="EvcilHayvanId" type="hidden">
+        <div class="alan"><label asp-for="Ad"></label><input asp-for="Ad" required maxlength="100"></div>
+        <div class="alan-cift">
+            <div class="alan"><label asp-for="YapildigiTarih"></label><input asp-for="YapildigiTarih" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" required></div>
+            <div class="alan"><label asp-for="SonrakiDoz"></label><input asp-for="SonrakiDoz" type="date"></div>
+        </div><div class="form-alt"><button>Aşı kaydını kaydet</button><a asp-action="Index" asp-route-hayvan="@Model.EvcilHayvanId">Vazgeç</a></div>
+    </form>
+</section>

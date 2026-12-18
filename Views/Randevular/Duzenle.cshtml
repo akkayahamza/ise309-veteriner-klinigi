@@ -1,5 +1,5 @@
 @model RandevuFormu
-@{ var hazir = Model.Hayvanlar?.Any() == true && Model.Veterinerler?.Any() == true; ViewData["Title"] = Model.Id == 0 ? "Randevu iste" : "Randevuyu düzenle"; }
+@{ var hazir = Model.Hayvanlar?.Any() == true && Model.Hizmetler?.Any() == true; ViewData["Title"] = Model.Id == 0 ? "Randevu iste" : "Randevuyu düzenle"; }
 
 <div class="form-sahne">
     <section class="form-govde">
@@ -7,19 +7,20 @@
         <p class="etiket">RANDEVU DEFTERİ</p>
         <h1>@ViewData["Title"]</h1>
         <p class="form-aciklama">Hayvanınızı ve ziyaret etmek istediğiniz saati seçin.</p>
-        <form class="form form-alanlari" asp-action="Duzenle" method="post" data-saat-formu="@(hazir ? Url.Action("Saatler") : null)">
+        <form class="form form-alanlari" asp-action="Duzenle" method="post" data-hekimler="@Url.Action("Hekimler")" data-saat-formu="@(hazir ? Url.Action("Saatler") : null)">
             <div asp-validation-summary="All" role="alert"></div>
             <input asp-for="Id" type="hidden">
             @if (Model.Hayvanlar?.Any() != true)
             {
                 <div class="form-not"><strong>Önce hayvan dosyasını açın.</strong><p>Randevuyu bağlayabilmek için <a asp-controller="Hayvanlar" asp-action="Duzenle">evcil hayvanınızı ekleyin</a>.</p></div>
             }
-            @if (Model.Veterinerler?.Any() != true)
+            @if (Model.Hizmetler?.Any() != true)
             {
-                <p class="form-not">Henüz randevu alınabilecek bir veteriner hesabı yok.</p>
+                <p class="form-not">Henüz randevu alınabilecek bir hizmet yok.</p>
             }
             @if (hazir)
             {
+                <div class="alan"><label asp-for="HizmetId"></label><select asp-for="HizmetId" asp-items="Model.Hizmetler" required></select></div>
                 <div class="alan-cift">
                     <div class="alan"><label asp-for="EvcilHayvanId"></label><select asp-for="EvcilHayvanId" asp-items="Model.Hayvanlar" required><option value="">Evcil hayvan seç</option></select></div>
                     <div class="alan"><label asp-for="VeterinerId"></label><select asp-for="VeterinerId" asp-items="Model.Veterinerler" required><option value="">Veteriner seç</option></select></div>
@@ -37,8 +38,8 @@
                 </div>
                 <div class="alan" data-saat-yedek>
                     <label asp-for="RandevuTarihi"></label>
-                    <input asp-for="RandevuTarihi" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" min="@DateTime.Today.ToString("yyyy-MM-dd'T'00:00")" step="1800" aria-describedby="saat-ipucu" required>
-                    <small id="saat-ipucu">Klinik saatiyle 09.00–16.30 arası, yarım saatlik dilimler.</small>
+                    <input asp-for="RandevuTarihi" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" min="@DateTime.Today.ToString("yyyy-MM-dd'T'00:00")" step="900" aria-describedby="saat-ipucu" required>
+                    <small id="saat-ipucu">Uygun saatler hizmet süresine ve hekimin çalışma saatlerine göre hesaplanır.</small>
                 </div>
                 <div class="form-alt"><button type="submit">Talebi kaydet</button><a asp-action="Index">Vazgeç</a></div>
             }

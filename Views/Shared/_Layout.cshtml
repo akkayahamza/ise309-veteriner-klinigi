@@ -9,6 +9,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>@ViewData["Title"] · Veteriner Kliniği</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap-grid.min.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
 </head>
 <body>
@@ -29,8 +30,8 @@
         @if (signedIn)
         {
             @if (User.IsInRole("Uye")) { <a asp-controller="Hayvanlar" asp-action="Index" aria-current="@(controller == "Hayvanlar" ? "page" : null)">Evcil hayvanlarım</a> }
-            <a asp-controller="Randevular" asp-action="Index" aria-current="@(controller == "Randevular" ? "page" : null)">Randevular</a>
-            @if (User.IsInRole("Admin")) { <a asp-controller="Hesap" asp-action="VeterinerEkle" aria-current="@(action == "VeterinerEkle" ? "page" : null)">Veteriner ekle</a> }
+            <a asp-controller="Asilar" asp-action="Index" aria-current="@(controller == "Asilar" ? "page" : null)">Aşı kayıtları</a><a asp-controller="Randevular" asp-action="Index" aria-current="@(controller == "Randevular" ? "page" : null)">Randevular</a>
+            @if (User.IsInRole("Admin")) { <a asp-controller="Klinik" asp-action="Index" aria-current="@(controller == "Klinik" ? "page" : null)">Klinik yönetimi</a><a asp-controller="Hesap" asp-action="VeterinerEkle" aria-current="@(action == "VeterinerEkle" ? "page" : null)">Veteriner ekle</a> }
             <form asp-controller="Hesap" asp-action="Cikis" method="post"><button class="iki">Çıkış</button></form>
         }
         else
@@ -46,5 +47,8 @@
     @RenderBody()
 </main>
 <footer class="cerceve alt"><span>Veteriner Kliniği</span><span>ISE309 · Web Programlama</span></footer>
+<script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js" asp-append-version="true"></script>
+<script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
 </body>
 </html>

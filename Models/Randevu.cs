@@ -9,6 +9,10 @@ public class Randevu
     public EvcilHayvan? EvcilHayvan { get; set; }
     public string VeterinerId { get; set; } = "";
     public IdentityUser? Veteriner { get; set; }
+    public int? HizmetId { get; set; }
+    public string HizmetAdi { get; set; } = "Genel muayene";
+    public int SureDakika { get; set; } = 30;
+    public decimal Ucret { get; set; }
     public DateTime RandevuTarihi { get; set; }
     public RandevuDurumu Durum { get; private set; } = RandevuDurumu.Bekliyor;
     public Muayene? Muayene { get; set; }

@@ -1,0 +1,20 @@
+@model List<EvcilHayvan>
+@{ ViewData["Title"]="Aşı kayıtları"; var düzenler=!User.IsInRole("Uye"); }
+<div class="baslik"><div><p class="etiket">HASTA DOSYASI</p><h1>Aşı kayıtları</h1><p class="sayfa-tanim">Uygulanan aşılar ve sonraki doz tarihleri.</p></div></div>
+@if(Model.Count==0){<div class="bos-durum">Görüntüleyebileceğiniz bir hasta dosyası yok.</div>}
+<div class="kayitlar">
+@foreach(var h in Model)
+{
+    <article class="kart"><h2>@h.Ad</h2>
+    @if(düzenler){<a class="dugme iki" asp-action="Duzenle" asp-route-hayvan="@h.Id">Aşı kaydı ekle</a>}
+    @if(h.Asilar.Count==0){<p class="soluk">Henüz aşı kaydı yok.</p>}
+    @foreach(var a in h.Asilar.OrderByDescending(x=>x.YapildigiTarih))
+    {
+        <div class="form-not"><strong>@a.Ad</strong><p>Uygulama: @a.YapildigiTarih?.ToString("dd.MM.yyyy") · Sonraki doz: @(a.SonrakiDoz?.ToString("dd.MM.yyyy") ?? "Belirtilmedi")</p>
+        @if(düzenler){
+            <div class="eylemler"><a class="dugme iki" asp-action="Duzenle" asp-route-hayvan="@h.Id" asp-route-id="@a.Id">Düzenle</a>
+            <form asp-action="Sil" asp-route-id="@a.Id" method="post"><button class="iki">Sil</button></form></div>
+        }</div>
+    }</article>
+}
+</div>

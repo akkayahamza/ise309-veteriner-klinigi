@@ -18,7 +18,7 @@ public class HayvanlarController(KlinikDb db) : Controller
     {
         if (id == 0) return View(new HayvanFormu());
         var h = await Kendi.SingleOrDefaultAsync(x=>x.Id==id);
-        return h is null ? NotFound() : View(new HayvanFormu { Id=h.Id, Ad=h.Ad, Tur=h.Tur, DogumTarihi=h.DogumTarihi });
+        return h is null ? NotFound() : View(new HayvanFormu { Id=h.Id, Ad=h.Ad, Tur=h.Tur, Irk=h.Irk, Kilo=h.Kilo, DogumTarihi=h.DogumTarihi });
     }
     [HttpPost] public async Task<IActionResult> Duzenle(HayvanFormu f)
     {
@@ -26,7 +26,7 @@ public class HayvanlarController(KlinikDb db) : Controller
         if (!ModelState.IsValid) return View(f);
         var h = f.Id == 0 ? new EvcilHayvan { SahipId=Uye } : await Kendi.SingleOrDefaultAsync(x=>x.Id==f.Id);
         if (h is null) return NotFound();
-        (h.Ad,h.Tur,h.DogumTarihi)=(f.Ad.Trim(),f.Tur.Trim(),f.DogumTarihi);
+        (h.Ad,h.Tur,h.Irk,h.Kilo,h.DogumTarihi)=(f.Ad.Trim(),f.Tur.Trim(),f.Irk?.Trim(),f.Kilo,f.DogumTarihi);
         if (f.Id==0) db.EvcilHayvanlar.Add(h);
         await db.SaveChangesAsync();
         return RedirectToAction(nameof(Index));

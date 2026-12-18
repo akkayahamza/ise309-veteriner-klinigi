@@ -11,6 +11,8 @@ public record GirisFormu
 public class HayvanFormu
 {
     public int Id { get; set; }
+    [StringLength(60), Display(Name="Irk")] public string? Irk { get; set; }
+    [Range(0.01,1000), Display(Name="Kilo (kg)")] public double? Kilo { get; set; }
     [Required, StringLength(60), Display(Name = "Ad")] public string Ad { get; set; } = "";
     [Required, StringLength(40), Display(Name = "Tür")] public string Tur { get; set; } = "";
     [Display(Name = "Doğum tarihi"), DataType(DataType.Date)] public DateOnly? DogumTarihi { get; set; }
@@ -21,6 +23,8 @@ public class RandevuFormu
     [Range(1, int.MaxValue), Display(Name = "Evcil hayvan")] public int EvcilHayvanId { get; set; }
     [Required, Display(Name = "Veteriner")] public string VeterinerId { get; set; } = "";
     [Required, Display(Name = "Tarih ve saat")] public DateTime? RandevuTarihi { get; set; }
+    [Range(1,int.MaxValue), Display(Name="Hizmet")] public int HizmetId { get; set; } = 1;
+    public SelectList? Hizmetler { get; set; }
     public SelectList? Hayvanlar { get; set; }
     public SelectList? Veterinerler { get; set; }
 }

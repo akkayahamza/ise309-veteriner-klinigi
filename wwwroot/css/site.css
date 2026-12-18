@@ -191,3 +191,7 @@ details p{margin:7px 0 0}
 button:disabled{opacity:.55;cursor:not-allowed}
 .form-not p{margin:4px 0 0}
 @media(max-width:580px){.siradaki-panel{grid-template-columns:auto minmax(0,1fr)}.siradaki-panel>a{grid-column:2;justify-self:start}}
+.klinik-gun{display:grid;grid-template-columns:minmax(110px,1fr) 1fr 1fr;gap:.75rem;align-items:center;padding:.65rem 0}
+.klinik-onay{display:flex;align-items:center;gap:.55rem}
+.klinik-onay input[type=checkbox]{width:1.1rem;min-height:1.1rem;height:1.1rem;accent-color:#285949}
+@media(max-width:540px){.klinik-gun{grid-template-columns:1fr 1fr}.klinik-gun>.klinik-onay{grid-column:1/-1}}

@@ -1,5 +1,9 @@
 # Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
+- **Öğrenci:** B211200036 · Hamza Akkaya
+- **Ders grubu:** ISE309 Web Programlama · 1. Öğretim A Grubu
+- **GitHub:** [akkayahamza/ise309-veteriner-klinigi](https://github.com/akkayahamza/ise309-veteriner-klinigi)
+
 ISE309 Web Programlama projesi. Tek bir klinikte evcil hayvan kaydı, randevu takibi ve muayene geçmişi. ASP.NET Core MVC, .NET 10, EF Core, SQLite, ASP.NET Core Identity ve MCP C# SDK kullanır.
 
 ## Çalıştırma
@@ -30,6 +34,11 @@ Randevular klinik saatine göre 09.00–16.30 arasında, 30 dakikalık dilimlerl
 
 ![ER diyagramı](docs/er.svg)
 
+- Bir üye birden fazla evcil hayvan kaydedebilir. `EvcilHayvanlar.SahipId`, hayvanı üyenin `AspNetUsers` kaydına bağlar.
+- Bir hayvanın birden fazla randevusu olabilir. Her randevu `EvcilHayvanId` ile hayvana, `VeterinerId` ile görevli hekimin kullanıcı kaydına bağlanır.
+- Her randevunun en fazla bir muayenesi vardır. `Muayeneler.RandevuId` benzersizdir; tanı ve notlar bu tabloda tutulur.
+- Identity, kullanıcılarla roller arasındaki ilişkiyi `AspNetUserRoles` tablosunda saklar. Üye ve hekim görünürlüğü bu roller ve ilgili kayıt bağlantılarıyla sınırlandırılır.
+
 | Ana sayfa | Randevu ve muayene |
 |---|---|
 | ![Ana sayfa](docs/ana-sayfa.png) | ![Onaylı randevu ve muayene](docs/randevu-muayene.png) |
@@ -41,10 +50,23 @@ Randevular klinik saatine göre 09.00–16.30 arasında, 30 dakikalık dilimlerl
 Oturum gereklidir. Tarayıcıda giriş yaptıktan sonra aynı tarayıcıda aç:
 
 ```http
-GET /api/randevular?durum=Onaylandi&gun=2026-12-18
+GET /api/randevular?durum=Onaylandi&gun=2026-12-19
 ```
 
-Gerekirse tarihi oluşturduğun randevu gününe göre değiştir. `durum` (`Bekliyor`, `Onaylandi`, `Reddedildi`) ve `gun` ayrı ayrı isteğe bağlıdır. LINQ filtreleri sorgu veritabanında çalıştırılmadan önce uygulanır. Üye yalnız kendi, veteriner yalnız atanmış kayıtları görür; admin tüm kayıtları görebilir. Geçersiz parametre 400, oturumsuz istek 401 döner.
+İzole test veritabanında bu sorgunun döndürdüğü örnek yanıt (`200 OK`):
+
+```json
+[
+  {
+    "id": 1,
+    "hayvan": "Misket",
+    "randevuTarihi": "2026-12-19T10:00:00",
+    "durum": "Onaylandi"
+  }
+]
+```
+
+Sorguya uyan görünür kayıt yoksa `[]` döner. Kendi denemende tarihi oluşturduğun randevunun gününe göre değiştir. `durum` (`Bekliyor`, `Onaylandi`, `Reddedildi`) ve `gun` ayrı ayrı isteğe bağlıdır. LINQ filtreleri sorgu veritabanında çalıştırılmadan önce uygulanır. Üye yalnız kendi, veteriner yalnız atanmış kayıtları görür; admin tüm kayıtları görebilir. Geçersiz parametre 400, oturumsuz istek 401 döner.
 
 ## MCP
 
@@ -60,6 +82,10 @@ Yerel adres: `http://127.0.0.1:5093/mcp`. Streamable HTTP kullanılır. Araçlar
 
 Veteriner kimliğini ilk aracın çıktısından, hayvan kimliğini kendi kaydından al. Örnek tarihler yerine boş ve ileri bir saat seç. Son araç **SQLite'a yazar** ve MVC formuyla aynı çakışma ve sahiplik kontrollerini kullanır.
 
+PowerShell MCP test istemcisiyle üç araç da ayrı bir SQLite veritabanında çağrıldı. Aşağıdaki kayıt sunucudan gelen yanıtları gösterir. Son çağrının oluşturduğu randevu REST ile de okundu.
+
+![PowerShell MCP istemcisinden üç araç çağrısı ve sunucunun yanıtları](docs/mcp-istemci.png)
+
 ## Doğrulama
 
 ```powershell
@@ -68,3 +94,7 @@ Veteriner kimliğini ilk aracın çıktısından, hayvan kimliğini kendi kaydı
 ```
 
 Testler ayrı bir SQLite veritabanında çalışır: hesap rolleri, kayıt sahipliği, çakışma, muayene, LINQ filtreli REST, üç MCP aracının çağrılması ve yazılan talebin REST'ten okunması. Çalışan uygulamanın verisine dokunmaz.
+
+## Mevcut kapsam
+
+Bu sürüm, tek klinikte sabit çalışma saatleriyle randevu ve muayene akışını kapsar. Hizmet kataloğu (süre ve ücret), hekime özel müsaitlik ve aşı kaydı yönetimi ayrı modüller olarak uygulanmamıştır.

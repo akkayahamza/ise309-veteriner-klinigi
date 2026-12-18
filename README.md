@@ -36,6 +36,8 @@ Bu seçenek yalnızca `127.0.0.1` üzerinde dinler ve normal verilerden ayrı `A
 3. 10.00’da başlayan 45 dakikalık talep varken 10.30’u dene: saat görünür ama seçilemez. 10.45, başka engel yoksa seçilebilir. Hizmetin adı, ücreti ve süresi randevuda saklanır; sonradan katalog değişse de eski kayıt değişmez.
 4. **Admin** veya atanmış **Veteriner** ile talebi onayla ya da reddet. Randevu süresi bitince atanmış veteriner **Randevuyu tamamla** der ve ardından muayene ve tanı notu ekleyebilir. **Aşı kayıtları** ekranında aşı adı, uygulama tarihi ve sonraki doz tarihini gir. Yeni ve düzenlenen kayıtlarda bu alanlar zorunlu; eksik eski kayıtlara tahmini bilgi yazılmaz. Üye yalnızca kendi hayvanının aşı ve muayene geçmişini görür.
 
+**Sunum için iki randevu hazırla.** İlkinde yeni talebi, saat çakışmasını ve onayı göster. Muayene için aynı hekime atanmış, önceden onaylanmış ve bitiş saati geçmiş ayrı bir demo randevusunu aç. Veteriner olarak **Randevuyu tamamla**'ya bas, tanı ve notu kaydet. Son olarak üye hesabından sonucu göster. Yeni randevunun bitmesini sunum sırasında bekleme.
+
 Saatler klinik ve hekim mesaisinin kesişimine, hizmetin süresine ve mevcut randevulara göre hesaplanır. Tarih seçimi 90 günle sınırlıdır. Klinik yine 09.00–17.00 ve genel muayene kaydıyla açılır; admin bu ayarları değiştirebilir.
 
 ## Veri modeli ve ekranlar
@@ -89,11 +91,11 @@ Yerel adres: `http://127.0.0.1:5093/mcp`. Streamable HTTP kullanılır. Araçlar
 
 ```json
 {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"veterinerleri_listele","arguments":{}}}
-{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"musait_saatleri_getir","arguments":{"veterinerId":"<gerçek-id>","gun":"2026-12-18"}}}
-{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"randevu_talebi_olustur","arguments":{"evcilHayvanId":1,"veterinerId":"<gerçek-id>","tarihSaat":"2026-12-18T10:00"}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"musait_saatleri_getir","arguments":{"veterinerId":"<veteriner-id>","gun":"<ileri-tarih>"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"randevu_talebi_olustur","arguments":{"evcilHayvanId":1,"veterinerId":"<veteriner-id>","tarihSaat":"<boş-tarih-saat>"}}}
 ```
 
-Üç araçta da gerektiğinde `hizmetId` verilebilir; örneklerde varsayılan genel muayene kullanılır. Veteriner kimliğini ilk aracın çıktısından, hayvan kimliğini kendi kaydından al. Örnek tarihler yerine boş ve ileri bir saat seç. Son araç **SQLite'a yazar** ve MVC formuyla aynı çakışma ve sahiplik kontrollerini kullanır.
+Üç araçta da gerektiğinde `hizmetId` verilebilir; örneklerde varsayılan genel muayene kullanılır. `<veteriner-id>` ilk aracın çıktısından, `evcilHayvanId` kendi hayvan kaydından alınır (örnekte `1`). `<ileri-tarih>` yerine `YYYY-MM-DD` biçiminde gelecek bir gün gir. Son çağrıda `<boş-tarih-saat>` yerine ikinci aracın döndürdüğü **boş bir başlangıç saatini** `YYYY-MM-DDTHH:mm` biçiminde kullan. Son araç **SQLite'a yazar** ve MVC formuyla aynı çakışma ve sahiplik kontrollerini kullanır.
 
 PowerShell MCP test istemcisiyle üç araç da ayrı bir SQLite veritabanında çağrıldı. Aşağıdaki kayıt sunucudan gelen yanıtları gösterir. Son çağrının oluşturduğu randevu REST ile de okundu.
 

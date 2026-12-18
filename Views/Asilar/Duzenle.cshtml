@@ -7,7 +7,7 @@
         <div class="alan"><label asp-for="Ad"></label><input asp-for="Ad" required maxlength="100"></div>
         <div class="alan-cift">
             <div class="alan"><label asp-for="YapildigiTarih"></label><input asp-for="YapildigiTarih" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" required></div>
-            <div class="alan"><label asp-for="SonrakiDoz"></label><input asp-for="SonrakiDoz" type="date"></div>
+            <div class="alan"><label asp-for="SonrakiDoz"></label><input asp-for="SonrakiDoz" type="date" required></div>
         </div><div class="form-alt"><button>Aşı kaydını kaydet</button><a asp-action="Index" asp-route-hayvan="@Model.EvcilHayvanId">Vazgeç</a></div>
     </form>
 </section>

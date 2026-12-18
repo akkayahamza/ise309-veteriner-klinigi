@@ -32,9 +32,9 @@ Bu seçenek yalnızca `127.0.0.1` üzerinde dinler ve normal verilerden ayrı `A
 ## Roller ve örnek gösterim
 
 1. **Admin** ile gir. **Klinik yönetimi** altında açılış ve kapanışı ayarla. En az bir hizmet için ücret ve süre gir (örneğin 45 dakikalık diş bakımı). **Veteriner ekle** ile hekim hesabı aç; hekim kaydında uzmanlık, verebildiği hizmetler ve haftalık müsaitliği belirle.
-2. **Üye ol** ile bir hesap oluştur. **Evcil hayvanlarım** ekranında tür, ırk, doğum tarihi ve kilo bilgilerini kaydet. **Randevular** ekranında hayvanı, hizmeti, uygun hekimi ve saati seç. Talep **Bekliyor** olarak oluşur. Üye kendi bekleyen talebini düzenleyebilir veya silebilir.
+2. **Üye ol** ile bir hesap oluştur. **Evcil hayvanlarım** ekranında tür, ırk, doğum tarihi ve kilo bilgilerini kaydet. Bu bilgiler yeni veya düzenlenen kayıtlarda zorunludur. **Randevular** ekranında hayvanı, hizmeti, uygun hekimi ve saati seç. Talep **Bekliyor** olarak oluşur. Üye kendi bekleyen talebini düzenleyebilir veya silebilir.
 3. 10.00’da başlayan 45 dakikalık talep varken 10.30’u dene: saat görünür ama seçilemez. 10.45, başka engel yoksa seçilebilir. Hizmetin adı, ücreti ve süresi randevuda saklanır; sonradan katalog değişse de eski kayıt değişmez.
-4. **Admin** veya atanmış **Veteriner** ile talebi onayla ya da reddet. Veteriner onaylanan randevuya muayene ve tanı notu ekleyebilir. **Aşı kayıtları** ekranında aşı adı, uygulama tarihi ve sonraki doz tarihini gir. Üye yalnızca kendi hayvanının aşı ve muayene geçmişini görür.
+4. **Admin** veya atanmış **Veteriner** ile talebi onayla ya da reddet. Randevu süresi bitince atanmış veteriner **Randevuyu tamamla** der ve ardından muayene ve tanı notu ekleyebilir. **Aşı kayıtları** ekranında aşı adı, uygulama tarihi ve sonraki doz tarihini gir. Yeni ve düzenlenen kayıtlarda bu alanlar zorunlu; eksik eski kayıtlara tahmini bilgi yazılmaz. Üye yalnızca kendi hayvanının aşı ve muayene geçmişini görür.
 
 Saatler klinik ve hekim mesaisinin kesişimine, hizmetin süresine ve mevcut randevulara göre hesaplanır. Tarih seçimi 90 günle sınırlıdır. Klinik yine 09.00–17.00 ve genel muayene kaydıyla açılır; admin bu ayarları değiştirebilir.
 
@@ -79,7 +79,7 @@ GET /api/randevular?durum=Onaylandi&gun=2026-12-19
 ]
 ```
 
-Sorguya uyan görünür kayıt yoksa `[]` döner. Kendi denemende tarihi oluşturduğun randevunun gününe göre değiştir. `durum` (`Bekliyor`, `Onaylandi`, `Reddedildi`) ve `gun` ayrı ayrı isteğe bağlıdır. LINQ filtreleri sorgu veritabanında çalıştırılmadan önce uygulanır. Üye yalnız kendi, veteriner yalnız atanmış kayıtları görür; admin tüm kayıtları görebilir. Geçersiz parametre 400, oturumsuz istek 401 döner.
+Sorguya uyan görünür kayıt yoksa `[]` döner. Kendi denemende tarihi oluşturduğun randevunun gününe göre değiştir. `durum` (`Bekliyor`, `Onaylandi`, `Reddedildi`, `Tamamlandi`) ve `gun` ayrı ayrı isteğe bağlıdır. LINQ filtreleri ortak `RandevuServisi` içinde uygulanır; API, `RandevuDto` listesi döndürür. MVC ve MCP randevu akışı da aynı servisi kullanır. Üye yalnız kendi, veteriner yalnız atanmış kayıtları görür; admin tüm kayıtları görebilir. Geçersiz parametre 400, oturumsuz istek 401 döner.
 
 ## MCP
 
@@ -106,4 +106,4 @@ PowerShell MCP test istemcisiyle üç araç da ayrı bir SQLite veritabanında �
 .\qa\Dogrula.ps1
 ```
 
-Testler ayrı bir SQLite veritabanında çalışır. Roller, kayıt sahipliği, aşı ekleme/düzenleme/silme, 45 dakikalık aralıkta MVC ve MCP çakışması, süre ve ücretin geçmiş randevuda korunması, LINQ filtreli REST ve üç MCP çağrısı kontrol edilir. Çalışan uygulamanın verisine dokunulmaz.
+Testler ayrı bir SQLite veritabanında çalışır. Randevu tamamlama kontrolü için Node.js 22.13 veya üzeri (yerleşik SQLite modülü) gerekir. Roller, kayıt sahipliği, aşı ekleme/düzenleme/silme, 45 dakikalık aralıkta MVC ve MCP çakışması, süre ve ücretin geçmiş randevuda korunması, LINQ filtreli REST ve üç MCP çağrısı kontrol edilir. Çalışan uygulamanın verisine dokunulmaz.

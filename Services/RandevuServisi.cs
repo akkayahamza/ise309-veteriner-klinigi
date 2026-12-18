@@ -5,8 +5,39 @@ using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
 namespace VeterinerKlinigi.Services;
 
+public enum RandevuErisimi { Uye, Hekim, Tumu }
+
 public sealed class RandevuServisi(KlinikDb db, UserManager<IdentityUser> users)
 {
+    public IQueryable<Randevu> Gorunur(string kullaniciId, RandevuErisimi erisim)
+    {
+        var q = db.Randevular.AsQueryable();
+        return erisim switch
+        {
+            RandevuErisimi.Tumu => q,
+            RandevuErisimi.Hekim => q.Where(r => r.VeterinerId == kullaniciId),
+            _ => q.Where(r => r.EvcilHayvan!.SahipId == kullaniciId)
+        };
+    }
+
+    public async Task<IReadOnlyList<RandevuDto>> Rapor(string kullaniciId, RandevuErisimi erisim,
+        RandevuDurumu? durum, DateOnly? gun)
+    {
+        var q = Gorunur(kullaniciId, erisim).AsNoTracking();
+        if (durum.HasValue) q = q.Where(r => r.Durum == durum.Value);
+        if (gun.HasValue)
+        {
+            var bas = gun.Value.ToDateTime(TimeOnly.MinValue);
+            var son = bas.AddDays(1);
+            q = q.Where(r => r.RandevuTarihi >= bas && r.RandevuTarihi < son);
+        }
+        var satirlar = await q.OrderBy(r => r.RandevuTarihi).ThenBy(r => r.Id).Take(100)
+            .Select(r => new { r.Id, Hayvan = r.EvcilHayvan!.Ad, r.RandevuTarihi, r.Durum, r.HizmetAdi, r.SureDakika, r.Ucret })
+            .ToListAsync();
+        return satirlar.Select(r => new RandevuDto(r.Id, r.Hayvan, r.RandevuTarihi,
+            r.Durum.ToString(), r.HizmetAdi, r.SureDakika, r.Ucret)).ToArray();
+    }
+
     public async Task<List<IdentityUser>> Hekimler(int hizmetId)
     {
         if (!await db.Hizmetler.AnyAsync(h=>h.Id==hizmetId)) return [];
@@ -27,7 +58,7 @@ public sealed class RandevuServisi(KlinikDb db, UserManager<IdentityUser> users)
             await using var tx=await db.Database.BeginTransactionAsync();
             if (!await db.EvcilHayvanlar.AnyAsync(x=>x.Id==hayvan && x.SahipId==uye))
                 return (null,"Seçilen evcil hayvan hesabınıza ait değil.");
-            var r=id==0 ? new Randevu() : await db.Randevular.SingleOrDefaultAsync(x=>x.Id==id && x.EvcilHayvan!.SahipId==uye);
+            var r=id==0 ? new Randevu() : await Gorunur(uye,RandevuErisimi.Uye).SingleOrDefaultAsync(x=>x.Id==id);
             if(r is null || r.Durum!=RandevuDurumu.Bekliyor)
                 return (null,"Sadece bekleyen kendi randevularınızı değiştirebilirsiniz.");
             var hizmet=await db.Hizmetler.FindAsync(hizmetId);

@@ -50,8 +50,11 @@ try {
     Kontrol ((Post $u '/Hesap/Kayit' '/Hesap/Kayit' @{Email=$uye;Parola=$parola}).Content.Contains('Evcil hayvanlarım')) 'Üye kaydı ve oturumu'
     $null=Post $x '/Hesap/Kayit' '/Hesap/Kayit' @{Email=$ikinci;Parola=$parola}
     Kontrol ((Sayfa $u '/Hesap/VeterinerEkle').StatusCode -eq 403) 'Üye admin ekranına erişemedi'
-    Kontrol ((Post $u '/Hayvanlar/Duzenle' '/Hayvanlar/Duzenle' @{Id=0;Ad='Misket';Tur='Kedi'}).Content.Contains('Misket')) 'Üye hayvan kaydetti'
-    $null=Post $x '/Hayvanlar/Duzenle' '/Hayvanlar/Duzenle' @{Id=0;Ad='Boncuk';Tur='Köpek'}
+    $eksik=Post $u '/Hayvanlar/Duzenle' '/Hayvanlar/Duzenle' @{Id=0;Ad='Eksik';Tur='Kedi'}
+    Kontrol ($eksik.BaseResponse.RequestMessage.RequestUri.AbsolutePath -eq '/Hayvanlar/Duzenle' -and -not (Sayfa $u '/Hayvanlar').Content.Contains('Eksik')) 'Zorunlu hayvan alanları sunucuda doğrulandı'
+    $hayvan=Post $u '/Hayvanlar/Duzenle' '/Hayvanlar/Duzenle' @{Id=0;Ad='Misket';Tur='Kedi';Irk='Tekir';Kilo='4';DogumTarihi='2024-01-01'}
+    Kontrol ($hayvan.BaseResponse.RequestMessage.RequestUri.AbsolutePath -eq '/Hayvanlar' -and $hayvan.Content.Contains('Misket')) 'Üye hayvan kaydetti'
+    $null=Post $x '/Hayvanlar/Duzenle' '/Hayvanlar/Duzenle' @{Id=0;Ad='Boncuk';Tur='Köpek';Irk='Terrier';Kilo='7';DogumTarihi='2023-01-01'}
     $sel=(Sayfa $u '/Randevular/Duzenle').Content
     $vetId=[regex]::Match($sel,'value="([^"]+)">'+[regex]::Escape($vet)+'</option>').Groups[1].Value
     Kontrol ($vetId.Length -gt 0) 'Veteriner randevu formunda görünüyor'
@@ -66,8 +69,11 @@ try {
     Kontrol ($once.Count -eq 1) 'LINQ durum ve tarih filtresi bir kayıt buldu'
     Kontrol (((Sayfa $x '/api/randevular').Content -eq '[]')) 'REST başka üyenin randevusunu göstermedi'
     Kontrol ((Post $v '/Randevular/Karar/1' '/Randevular' @{onay='true'}).Content -match 'Onayland') 'Veteriner randevuyu onayladı'
-    Kontrol ((Post $v '/Randevular/Muayene' '/Randevular/Muayene/1' @{RandevuId=1;Tani='Rutin kontrol';Notlar='Genel durumu iyi.'}).Content.Contains('Rutin kontrol')) 'Veteriner muayene kaydetti'
-    Kontrol ((Sayfa $u '/Hayvanlar').Content.Contains('Rutin kontrol')) 'Üye muayene geçmişini gördü'
+    Kontrol ((Sayfa $v '/Randevular/Muayene/1').StatusCode -eq 404 -and
+        (Post $v '/Randevular/Muayene' '/Randevular' @{RandevuId=1;Tani='Erken'}).StatusCode -eq 404 -and
+        (Post $v '/Randevular/Tamamla/1' '/Randevular' @{}).StatusCode -eq 400) 'Saatinden önce randevu tamamlanamadı ve muayene kaydedilemedi'
+    Kontrol ((Post $u '/Randevular/Tamamla/1' '/Randevular' @{}).StatusCode -eq 403) 'Üye randevuyu tamamlayamadı'
+    Kontrol ((Sayfa $u '/api/randevular?durum=999').StatusCode -eq 400) 'REST geçersiz durum filtresini reddetti'
     $init=Mcp $u 'initialize' 1 @{protocolVersion='2025-11-25';capabilities=@{};clientInfo=@{name='ise309-qa';version='1.0'}}
     Kontrol ($null -ne $init.result.serverInfo) 'MCP initialize başarılı'
     $ver=$init.result.protocolVersion
@@ -118,6 +124,8 @@ try {
     $null=Post $a '/Randevular/Karar/3' '/Randevular' @{onay='true'}
     Kontrol ((Sayfa $u '/api/randevular?durum=Bekliyor').Content -eq '[]') 'Admin atanan talebi onayladı'
     $bugun=(Get-Date).Date.ToString('yyyy-MM-dd')
+    $eksikAsi=Post $v '/Asilar/Duzenle' '/Asilar/Duzenle?hayvan=1' @{Id=0;EvcilHayvanId=1;Ad='Eksik doz';YapildigiTarih=$bugun}
+    Kontrol ($eksikAsi.BaseResponse.RequestMessage.RequestUri.AbsolutePath -eq '/Asilar/Duzenle' -and -not (Sayfa $v '/Asilar?hayvan=1').Content.Contains('Eksik doz')) 'Sonraki aşı dozu tarihi zorunlu'
     $asi=Post $v '/Asilar/Duzenle' '/Asilar/Duzenle?hayvan=1' @{Id=0;EvcilHayvanId=1;Ad='Kuduz';YapildigiTarih=$bugun;SonrakiDoz=$gun}
     Kontrol ($asi.Content.Contains('Kuduz') -and (Sayfa $u '/Asilar?hayvan=1').Content.Contains('Kuduz')) 'Veteriner aşı ekledi; sahibi gördü'
     Kontrol ((Sayfa $x '/Asilar?hayvan=1').StatusCode -eq 404 -and (Sayfa $u '/Asilar/Duzenle?hayvan=1&id=1').StatusCode -eq 403) 'Aşı kaydı sahipliği ve yazma yetkisi korundu'
@@ -128,6 +136,16 @@ try {
     $null=Post $a '/Klinik/HizmetSil/2' '/Klinik' @{}
     $arsiv=((Sayfa $u "/api/randevular?gun=$gun").Content|ConvertFrom-Json | Where-Object id -eq 3)
     Kontrol ($arsiv.hizmetAdi -eq 'Dis bakimi' -and $arsiv.ucret -eq 150.50) 'Hizmet silinince eski randevu detayı korundu'
+    # Yalnızca bu testin izole veritabanında bir randevunun süresinin geçmesini simüle et.
+    $gecmis=(Get-Date).Date.AddDays(-1).AddHours(10).ToString('yyyy-MM-dd HH:mm:ss')
+    & node --no-warnings -e 'const {DatabaseSync}=require("node:sqlite"); const db=new DatabaseSync(process.argv[1]); const result=db.prepare("UPDATE Randevular SET RandevuTarihi=? WHERE Id=1").run(process.argv[2]); db.close(); if(result.changes!==1) process.exitCode=1;' (Join-Path $qa 'data/klinik.db') $gecmis
+    if ($LASTEXITCODE) {throw 'Geçmiş randevu test verisi hazırlanamadı.'}
+    Kontrol ((Post $v '/Randevular/Tamamla/1' '/Randevular' @{}).StatusCode -eq 200) 'Atanan veteriner süresi biten randevuyu tamamladı'
+    Kontrol ((Post $v '/Randevular/Tamamla/1' '/Randevular' @{}).StatusCode -eq 400) 'Tamamlanan randevu ikinci kez tamamlanamadı'
+    $tam=((Sayfa $u '/api/randevular?durum=Tamamlandi').Content|ConvertFrom-Json -NoEnumerate)
+    Kontrol ($tam.Count -eq 1 -and $tam[0].id -eq 1 -and $tam[0].durum -eq 'Tamamlandi' -and $tam[0].hayvan -eq 'Misket' -and $tam[0].PSObject.Properties.Name.Count -eq 7) 'REST tamamlanan randevuya ait DTO döndürdü'
+    Kontrol ((Post $v '/Randevular/Muayene' '/Randevular/Muayene/1' @{RandevuId=1;Tani='Rutin kontrol';Notlar='Genel durumu iyi.'}).Content.Contains('Rutin kontrol')) 'Veteriner tamamlanan randevuya muayene kaydetti'
+    Kontrol ((Sayfa $u '/Hayvanlar').Content.Contains('Rutin kontrol')) 'Üye muayene geçmişini gördü'
     if ($Gorsel) {
         $env:ISE309_QA_GUN=$gun
         $env:ISE309_URL=$base

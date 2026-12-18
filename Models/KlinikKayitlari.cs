@@ -39,7 +39,7 @@ public sealed class AsiKaydi
     public EvcilHayvan? EvcilHayvan { get; set; }
     [Required, StringLength(100), Display(Name="Aşı adı")] public string Ad { get; set; } = "";
     [Required, DataType(DataType.Date), Display(Name="Uygulama tarihi")] public DateOnly? YapildigiTarih { get; set; }
-    [DataType(DataType.Date), Display(Name="Sonraki doz")] public DateOnly? SonrakiDoz { get; set; }
+    [Required, DataType(DataType.Date), Display(Name="Sonraki doz")] public DateOnly? SonrakiDoz { get; set; }
 }
 public sealed class HekimFormu
 {

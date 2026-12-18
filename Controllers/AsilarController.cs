@@ -12,7 +12,7 @@ public sealed class AsilarController(KlinikDb db) : Controller
     private string Kisi=>User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private IQueryable<EvcilHayvan> Erişim() => User.IsInRole("Admin") ? db.EvcilHayvanlar :
         User.IsInRole("Veteriner")
-            ? db.EvcilHayvanlar.Where(h=>h.Randevular.Any(r=>r.VeterinerId==Kisi && r.Durum==RandevuDurumu.Onaylandi))
+            ? db.EvcilHayvanlar.Where(h=>h.Randevular.Any(r=>r.VeterinerId==Kisi && (r.Durum==RandevuDurumu.Onaylandi || r.Durum==RandevuDurumu.Tamamlandi)))
             : db.EvcilHayvanlar.Where(h=>h.SahipId==Kisi);
     public async Task<IActionResult> Index(int? hayvan)
     {

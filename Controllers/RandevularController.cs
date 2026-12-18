@@ -13,12 +13,9 @@ namespace VeterinerKlinigi.Controllers;
 public class RandevularController(KlinikDb db,RandevuServisi servis) : Controller
 {
     private string Kisi => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-    private IQueryable<Randevu> Gorunur()
-    {
-        var q = db.Randevular.AsQueryable();
-        if (User.IsInRole("Admin")) return q;
-        return User.IsInRole("Veteriner") ? q.Where(r=>r.VeterinerId==Kisi) : q.Where(r=>r.EvcilHayvan!.SahipId==Kisi);
-    }
+    private RandevuErisimi Erisim => User.IsInRole("Admin") ? RandevuErisimi.Tumu :
+        User.IsInRole("Veteriner") ? RandevuErisimi.Hekim : RandevuErisimi.Uye;
+    private IQueryable<Randevu> Gorunur() => servis.Gorunur(Kisi,Erisim);
     public async Task<IActionResult> Index() =>
         View(await Gorunur().Include(r=>r.EvcilHayvan).Include(r=>r.Veteriner).Include(r=>r.Muayene).OrderByDescending(r=>r.RandevuTarihi).ToListAsync());
 
@@ -93,15 +90,23 @@ public class RandevularController(KlinikDb db,RandevuServisi servis) : Controlle
         return await KaydiBitir();
     }
 
+    [HttpPost,Authorize(Roles="Veteriner")] public async Task<IActionResult> Tamamla(int id)
+    {
+        var r=await Gorunur().SingleOrDefaultAsync(x=>x.Id==id);
+        if (r is null) return NotFound();
+        if (!r.Tamamla(DateTime.Now)) return BadRequest("Yalnızca süresi biten onaylı randevu tamamlanabilir.");
+        return await KaydiBitir();
+    }
+
     [HttpGet,Authorize(Roles="Veteriner")] public async Task<IActionResult> Muayene(int id)
     {
-        var r=await Onayli(id);
+        var r=await Tamamlanmis(id);
         if (r is null) return NotFound();
         return View(new MuayeneFormu { RandevuId=r.Id, Tani=r.Muayene?.Tani??"", Notlar=r.Muayene?.Notlar });
     }
     [HttpPost,Authorize(Roles="Veteriner")] public async Task<IActionResult> Muayene(MuayeneFormu f)
     {
-        var r=await Onayli(f.RandevuId);
+        var r=await Tamamlanmis(f.RandevuId);
         if (r is null) return NotFound();
         if (!ModelState.IsValid) return View(f);
         r.Muayene ??= new Muayene { RandevuId=r.Id };
@@ -110,13 +115,13 @@ public class RandevularController(KlinikDb db,RandevuServisi servis) : Controlle
     }
     [HttpPost,Authorize(Roles="Veteriner")] public async Task<IActionResult> MuayeneSil(int id)
     {
-        var r=await Onayli(id);
+        var r=await Tamamlanmis(id);
         if (r?.Muayene is null) return NotFound();
         db.Remove(r.Muayene);
         return await KaydiBitir();
     }
-    private Task<Randevu?> Onayli(int id) =>
-        Gorunur().Include(x=>x.Muayene).SingleOrDefaultAsync(x=>x.Id==id && x.Durum==RandevuDurumu.Onaylandi);
+    private Task<Randevu?> Tamamlanmis(int id) =>
+        Gorunur().Include(x=>x.Muayene).SingleOrDefaultAsync(x=>x.Id==id && x.Durum==RandevuDurumu.Tamamlandi);
     private async Task<IActionResult> KaydiBitir()
     {
         try { await db.SaveChangesAsync(); }
@@ -131,15 +136,6 @@ public class RandevularController(KlinikDb db,RandevuServisi servis) : Controlle
     {
         if (!ModelState.IsValid || (durum.HasValue && !Enum.IsDefined(durum.Value)) || gun == DateOnly.MaxValue)
             return BadRequest("Geçersiz durum veya tarih.");
-        var q=Gorunur().AsNoTracking();
-        if (durum.HasValue) q=q.Where(r=>r.Durum==durum.Value);
-        if (gun.HasValue)
-        {
-            var bas=gun.Value.ToDateTime(TimeOnly.MinValue); var son=bas.AddDays(1);
-            q=q.Where(r=>r.RandevuTarihi>=bas && r.RandevuTarihi<son);
-        }
-        var satirlar=await q.OrderBy(r=>r.RandevuTarihi).Take(100)
-            .Select(r=>new {r.Id,hayvan=r.EvcilHayvan!.Ad,r.RandevuTarihi,r.Durum,r.HizmetAdi,r.SureDakika,r.Ucret}).ToListAsync();
-        return Json(satirlar.Select(r=>new {r.Id,r.hayvan,r.RandevuTarihi,durum=r.Durum.ToString(),r.HizmetAdi,r.SureDakika,r.Ucret}));
+        return Ok(await servis.Rapor(Kisi,Erisim,durum,gun));
     }
 }

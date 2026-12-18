@@ -11,11 +11,11 @@ public record GirisFormu
 public class HayvanFormu
 {
     public int Id { get; set; }
-    [StringLength(60), Display(Name="Irk")] public string? Irk { get; set; }
-    [Range(0.01,1000), Display(Name="Kilo (kg)")] public double? Kilo { get; set; }
+    [Required, StringLength(60), Display(Name="Irk")] public string? Irk { get; set; }
+    [Required, Range(0.01,1000), Display(Name="Kilo (kg)")] public double? Kilo { get; set; }
     [Required, StringLength(60), Display(Name = "Ad")] public string Ad { get; set; } = "";
     [Required, StringLength(40), Display(Name = "Tür")] public string Tur { get; set; } = "";
-    [Display(Name = "Doğum tarihi"), DataType(DataType.Date)] public DateOnly? DogumTarihi { get; set; }
+    [Required, Display(Name = "Doğum tarihi"), DataType(DataType.Date)] public DateOnly? DogumTarihi { get; set; }
 }
 public class RandevuFormu
 {

@@ -55,6 +55,7 @@ p{margin:0 0 .9em;overflow-wrap:anywhere}
 .kayit-baslik h2{margin-bottom:.5rem}
 .rozet{display:inline-block;border-radius:99px;padding:4px 10px;font-size:.78rem;font-weight:700;background:#f5ebd1;color:#694816}
 .rozet.Onaylandi{background:#e2efe6;color:#20533b}
+.rozet.Tamamlandi{background:#dfece5;color:#174335}
 .rozet.Reddedildi{background:#f6e5df;color:#82392b}
 .muayene-notu{background:#f0f1e9;border-radius:9px;padding:12px;margin:13px 0}
 .muayene-notu p:last-child{margin-bottom:0}
@@ -118,7 +119,7 @@ details p{margin:7px 0 0}
 .defter-govde .eylemler:empty{display:none}
 .defter-govde p.soluk{margin:0;font-size:.88rem}
 .defter-govde .muayene-notu{margin-bottom:0}
-.ozetler{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ozetler{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ozetler div{padding:11px 16px;background:#efeee5;border:1px solid var(--ince);border-radius:10px;display:flex;align-items:center;gap:9px;color:var(--soluk);font-size:.9rem}
 .ozetler strong{font:1.6rem Georgia,serif;color:var(--yazi)}
 .bos-durum{padding:22px;background:#edf0e8;border-radius:12px;border:1px dashed #92a591;color:var(--yazi);margin-top:17px}
@@ -158,7 +159,7 @@ details p{margin:7px 0 0}
   .rehber-kedi{display:none}
   .defter-satir{grid-template-columns:67px minmax(0,1fr);gap:12px;padding:14px 11px}
   .defter-baslik{padding-inline:11px}
-  .ozetler{gap:5px}
+  .ozetler{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
   .ozetler div{flex-direction:column;align-items:flex-start;gap:1px;font-size:.75rem;padding:6px}
 }
 @media(max-width:430px){.alan-cift{grid-template-columns:1fr}.dugme,.eylemler button{font-size:.88rem}}

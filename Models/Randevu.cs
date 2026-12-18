@@ -18,6 +18,14 @@ public class Randevu
     public Muayene? Muayene { get; set; }
     public bool Onayla() => KararVer(RandevuDurumu.Onaylandi);
     public bool Reddet() => KararVer(RandevuDurumu.Reddedildi);
+    public bool Tamamlanabilir(DateTime simdi) =>
+        Durum == RandevuDurumu.Onaylandi && RandevuTarihi.AddMinutes(SureDakika) <= simdi;
+    public bool Tamamla(DateTime simdi)
+    {
+        if (!Tamamlanabilir(simdi)) return false;
+        Durum = RandevuDurumu.Tamamlandi;
+        return true;
+    }
     private bool KararVer(RandevuDurumu yeniDurum)
     {
         if (Durum != RandevuDurumu.Bekliyor) return false;
@@ -25,4 +33,4 @@ public class Randevu
         return true;
     }
 }
-public enum RandevuDurumu { Bekliyor, Onaylandi, Reddedildi }
+public enum RandevuDurumu { Bekliyor, Onaylandi, Reddedildi, Tamamlandi }
